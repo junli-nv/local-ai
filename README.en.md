@@ -326,4 +326,4 @@ Both routes specify execution hosts, files to transfer, checksums, offline impor
 
 ## License
 
-Project code is licensed under the [MIT License](LICENSE). Third-party components retain their respective licenses.
+Project code is licensed under the [Apache License 2.0](LICENSE). Third-party components retain their respective licenses.
