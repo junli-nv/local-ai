@@ -323,3 +323,7 @@ Complete commands are maintained only in the [offline guide](docs/en/offline.md)
 - [Prepare both roles online, then install offline](docs/en/offline.md#scenario-2-download-on-an-online-preparation-host).
 
 Both routes specify execution hosts, files to transfer, checksums, offline import and acceptance, including BCM client deployment. Drivers/Docker remain target prerequisites; host-local instances and private histories are not carried. Development checks are in the [development guide](docs/en/development.md).
+
+## License
+
+Project code is licensed under the [MIT License](LICENSE). Third-party components retain their respective licenses.

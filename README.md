@@ -323,3 +323,7 @@ airgap 环境启动聊天使用 `npm_config_offline=true ./local-ai chat`，避�
 - [从联网准备机备齐两端资源，再离线安装](docs/offline.md#场景二从联网环境下载并准备)。
 
 两条路线均注明执行主机、转移文件、校验、离线导入和验收，包含 BCM 客户端部署。目标机驱动和 Docker 仍需预装，原实例和个人历史不随包迁移。开发检查见[开发指南](docs/development.md)。
+
+## 许可证
+
+项目代码采用 [MIT 许可证](LICENSE)。第三方组件沿用各自的许可证。
