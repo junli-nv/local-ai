@@ -22,9 +22,31 @@ from local_ai.profiles import (
 
 
 class NextPlatformTests(unittest.TestCase):
+    def test_flash_1214_is_opt_in(self):
+        data = catalog()
+        key = "deepseek-v4.1-flash-1214"
+        self.assertEqual(data["default_model"], "deepseek-v4.1-flash")
+        candidate = data["profiles"]["b300-tp4-1214"]
+        self.assertEqual(candidate["model"], key)
+        self.assertEqual(candidate["validation"], "experimental-no-local-hardware")
+        model = data["models"][key]
+        self.assertEqual(model["revision"], "8108c1f477ea07125394e8be834696f6f9b13cfe")
+        for field in ("repo", "model_directory", "served_name"):
+            self.assertEqual(model[field], data["models"][data["default_model"]][field] + "-1214")
+
     def test_v133_catalog_entries_remain_identical(self):
         original = copy.deepcopy(catalog())
         original.pop("model", None)
+        original["models"].pop("deepseek-v4.1-flash-1214")
+        original["models"].pop("deepseek-v4.1-flash-sm120-1214")
+        original["profiles"].pop("b300-tp4-1214")
+        original["profiles"].pop("gb200-tp4-1214")
+        original["profiles"].pop("gb300-tp4-1214")
+        original["profiles"].pop("gb300-tp2-1214")
+        original["profiles"].pop("b300-tp4-dspark-1214")
+        original["profiles"].pop("b200-tp4-1214")
+        original["profiles"].pop("b200-tp4-cpu-1214")
+        original["profiles"].pop("rtx6000d-tp8-1214")
         # v1.4.1 changes only user-confirmed validation metadata for this baseline recipe.
         self.assertEqual(
             original["profiles"]["gb300-tp4"]["validation"], "hardware-validated-user-confirmed"

@@ -2,6 +2,10 @@
 
 [中文](README.md)
 
+> Flash 1214 adds eight deployment profiles. Fresh online client installs use OpenCode 1.19.6. Existing installs keep their version unless you specify `--client-version 1.19.6` during installation.
+
+For Flash 1214 select `--profile b300-tp4-1214` on the B300 server and `--model DeepSeek-V4.1-Flash-1214` on the client. Existing installations retain their saved defaults.
+
 **local-ai is an AI work assistant for local clusters, helping users perform system administration, software development and everyday file tasks through natural language.**
 
 It connects a locally hosted model with tools in the terminal. Users describe a task; the assistant examines project files and actual command results, then uses tools within the scope of the user’s authorization. The project uses vLLM for inference and OpenCode for interaction and tool execution, bringing installation, connectivity, configuration and offline delivery into a reusable workflow.
@@ -31,7 +35,7 @@ The managed server currently uses the NVIDIA toolchain. See the profile table be
 
 ## Installation and usage
 
-The current version is v2.1.4. Examples download complete source from this tag; ./local-ai --version should report 2.1.4. See the [release notes](docs/en/release-2.1.4.md) and [validation record](docs/en/validation.md) for changes and acceptance coverage.
+The current version is v3.0.0. Examples download complete source from this tag; ./local-ai --version should report 3.0.0. See the [release notes](docs/en/release-3.0.0.md) and [validation record](docs/en/validation.md) for changes and acceptance coverage.
 
 ## Example conventions and documentation
 
@@ -100,7 +104,7 @@ Download into an empty directory and check Docker, GPUs and CDI:
 
 ```bash
 sudo install -d -o "$(id -u)" -g "$(id -g)" /raid/local-ai
-curl -fL --retry 3 https://github.com/junli-nv/local-ai/archive/refs/tags/v2.1.4.tar.gz -o /tmp/local-ai-source.tar.gz
+curl -fL --retry 3 https://github.com/junli-nv/local-ai/archive/refs/tags/v3.0.0.tar.gz -o /tmp/local-ai-source.tar.gz
 tar -xzf /tmp/local-ai-source.tar.gz --strip-components=1 -C /raid/local-ai
 cd /raid/local-ai
 ./local-ai --version
@@ -209,7 +213,7 @@ Log in as alice on bcm-headnode and use BCM's own empty directory:
 
 ```bash
 sudo install -d -o "$(id -u)" -g "$(id -g)" /raid/local-ai
-curl -fL --retry 3 https://github.com/junli-nv/local-ai/archive/refs/tags/v2.1.4.tar.gz -o /tmp/local-ai-source.tar.gz
+curl -fL --retry 3 https://github.com/junli-nv/local-ai/archive/refs/tags/v3.0.0.tar.gz -o /tmp/local-ai-source.tar.gz
 tar -xzf /tmp/local-ai-source.tar.gz --strip-components=1 -C /raid/local-ai
 cd /raid/local-ai
 ```

@@ -1,10 +1,12 @@
 # 使用手册与命令参考
 
+> **v3.0.0** 默认仍为原版 Flash。可运行配方名追加 -1214 即可选择新模型。Rubin 仍仅规划。chat --model 使用计划里的完整服务名。回退前保留旧权重和原端点配置。
+
 v1.4.2 将本地历史与服务器、安装目录解耦，默认和临时 endpoint 都复用所选历史。history list 用于查询旧记录，history update-endpoint 只用于旧版本兼容；日常切换无需更新历史。
 
 ## 任务诊断与工作流回归（v1.4.0）
 
-在 BCM 的 /raid/local-ai 使用 v2.1.4；这些功能自 v1.4.0 提供，更早归档不包含。
+在 BCM 的 /raid/local-ai 使用 v3.0.0；这些功能自 v1.4.0 提供，更早归档不包含。
 普通 chat 自动保存私有 run.json、events.jsonl 和 requests.jsonl；
 终端会提示本次日志目录。历史部署的旧记录不回填。
 
@@ -359,7 +361,7 @@ client install/export 均接受 `--client-dir`，默认是安装根目录下的 
 |---|---|---|
 | `--binary` | client install | 导入本地 OpenCode 程序；省略则在线下载 |
 | `--seed-cache` | client install | 导入离线公共缓存目录；可选 |
-| `--version` | client install | 显式选择版本；省略时复用安装或识别导入程序；首次在线下载参考版本 1.19.5 |
+| `--version` | client install | 显式选择版本；省略时复用安装或识别导入程序；首次在线下载参考版本 1.19.6 |
 | `--sha256` | client install | 本地导入程序的预期 SHA256；可选，来自可信材料清单 |
 | `--instructions` | install/client install | general（默认）/bcm（通用加 BCM）/none（不改个人规则）；仅客户端角色应用 |
 | `--instructions-language` | install/client install | zh（默认）/en；模板语言，不决定回复语言 |

@@ -1,5 +1,7 @@
 # User manual and command reference
 
+> **v3.0.0** Original Flash remains the default. Append -1214 to any runnable profile. Rubin remains planning only. Use the exact served name from the plan with chat --model. Keep old weights and the original endpoint settings for rollback.
+
 v1.4.2 decouples user-local history from servers and installation paths, including ad-hoc routes. history list inspects legacy records; history update-endpoint is a compatibility tool, not a routine switching step.
 
 ## Task diagnostics and workflow acceptance (v1.4.0)
@@ -368,7 +370,7 @@ client install/export accept --client-dir, defaulting to public assets in INSTAL
 |---|---|---|
 | --binary | client install | Import local OpenCode executable; omit for online installation |
 | --seed-cache | client install | Optional offline public cache directory |
-| --version | client install | Explicit release; otherwise reuse installed or detect imported version; first online reference 1.19.5 |
+| --version | client install | Explicit release; otherwise reuse installed or detect imported version; first online reference 1.19.6 |
 | --sha256 | client install | Optional expected checksum from a trusted binary manifest |
 | --instructions | install/client install | general (default), bcm (general plus BCM), none (leave rules untouched); applies to client roles only |
 | --instructions-language | install/client install | zh (default) or en; template language, not response language |

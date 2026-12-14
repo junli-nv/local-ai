@@ -1,5 +1,7 @@
 # Deployment and operations
 
+> **v3.0.0** Original Flash remains the default. Append -1214 to any runnable profile. Rubin remains planning only. Use the exact served name from the plan with chat --model. Keep old weights and the original endpoint settings for rollback.
+
 [Software prerequisites and version checks](prerequisites.md)
 
 [中文（默认）](../deployment.zh-CN.md)

@@ -200,6 +200,206 @@
           }
         }
       }
+    },
+    "deepseek-v4.1-flash-1214": {
+      "repo": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "revision": "8108c1f477ea07125394e8be834696f6f9b13cfe",
+      "model_directory": "DeepSeek-V4.1-Flash-1214",
+      "served_name": "DeepSeek-V4.1-Flash-1214",
+      "image": "vllm/vllm-openai@sha256:ef74f0f30e704546aa671746e1da6b1a25094b0b0914a29d33384dec86f88cac",
+      "image_tag": "vllm/vllm-openai:v0.32.0-ubuntu2404",
+      "engine_options": {
+        "--tokenizer-mode": "deepseek_v41",
+        "--tool-call-parser": "deepseek_v41",
+        "--reasoning-parser": "deepseek_v41",
+        "--enable-auto-tool-choice": true,
+        "--max-model-len": "131072",
+        "--max-num-seqs": "4",
+        "--max-num-batched-tokens": "8192",
+        "--gpu-memory-utilization": "0.80",
+        "--kv-cache-dtype": "fp8",
+        "--attention-config": {
+          "backend": "FLASHINFER_MLA_SPARSE_DSV41",
+          "indexer_kv_dtype": "mxfp4",
+          "indexer_sparse_logits": true
+        },
+        "--engram-config": {
+          "cpu_offload": false
+        },
+        "--kernel-config": {
+          "enable_flashinfer_autotune": false
+        },
+        "--compilation-config": {
+          "mode": 0,
+          "cudagraph_mode": "FULL_DECODE_ONLY",
+          "cudagraph_capture_sizes": [
+            1,
+            2,
+            4
+          ]
+        }
+      },
+      "environment": {
+        "VLLM_USE_RUST_FRONTEND": "1"
+      },
+      "client": {
+        "reasoning": true,
+        "tool_call": true,
+        "interleaved": {
+          "field": "reasoning_content"
+        },
+        "limit": {
+          "context": 131072,
+          "output": 32768
+        },
+        "modalities": {
+          "input": [
+            "text",
+            "image"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "attachment": true,
+        "variants": {
+          "normal": {},
+          "low": {
+            "chat_template_kwargs": {
+              "thinking": true,
+              "reasoning_effort": 25
+            }
+          },
+          "high": {
+            "chat_template_kwargs": {
+              "thinking": true,
+              "reasoning_effort": 50
+            }
+          },
+          "xhigh": {
+            "chat_template_kwargs": {
+              "thinking": true,
+              "reasoning_effort": 75
+            }
+          },
+          "max": {
+            "chat_template_kwargs": {
+              "thinking": true,
+              "reasoning_effort": 100
+            }
+          },
+          "none": {
+            "chat_template_kwargs": {
+              "thinking": false
+            }
+          },
+          "medium": {
+            "disabled": true
+          },
+          "minimal": {
+            "disabled": true
+          }
+        }
+      }
+    },
+    "deepseek-v4.1-flash-sm120-1214": {
+      "repo": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "revision": "8108c1f477ea07125394e8be834696f6f9b13cfe",
+      "model_directory": "DeepSeek-V4.1-Flash-1214",
+      "served_name": "DeepSeek-V4.1-Flash-1214-SM120",
+      "image": "vllm/vllm-openai@sha256:390a656b54e12144ad15ff32244c6e848408b0ee94f2c4c5a84451e7430f1aa7",
+      "image_tag": "vllm/vllm-openai:nightly-cf5cea2da37d3dfed27d2e0aa3041c3e553c2d57",
+      "engine_options": {
+        "--tokenizer-mode": "deepseek_v41",
+        "--tool-call-parser": "deepseek_v41",
+        "--reasoning-parser": "deepseek_v41",
+        "--enable-auto-tool-choice": true,
+        "--max-model-len": "32768",
+        "--max-num-seqs": "1",
+        "--max-num-batched-tokens": "8192",
+        "--gpu-memory-utilization": "0.80",
+        "--kv-cache-dtype": "fp8",
+        "--attention-config": {
+          "backend": "FLASHINFER_MLA_SPARSE_DSV41",
+          "indexer_kv_dtype": "fp8"
+        },
+        "--engram-config": {
+          "cpu_offload": true
+        },
+        "--kernel-config": {
+          "enable_flashinfer_autotune": false
+        },
+        "--compilation-config": {
+          "mode": 0,
+          "cudagraph_mode": "NONE"
+        },
+        "--block-size": "64",
+        "--enforce-eager": true,
+        "--language-model-only": true
+      },
+      "environment": {
+        "VLLM_USE_RUST_FRONTEND": "1",
+        "VLLM_ALLREDUCE_USE_FLASHINFER": "0",
+        "NCCL_IB_DISABLE": "1"
+      },
+      "client": {
+        "reasoning": true,
+        "tool_call": true,
+        "interleaved": {
+          "field": "reasoning"
+        },
+        "limit": {
+          "context": 32768,
+          "output": 8192
+        },
+        "modalities": {
+          "input": [
+            "text"
+          ],
+          "output": [
+            "text"
+          ]
+        },
+        "attachment": true,
+        "variants": {
+          "normal": {},
+          "low": {
+            "chat_template_kwargs": {
+              "thinking": true,
+              "reasoning_effort": 25
+            }
+          },
+          "high": {
+            "chat_template_kwargs": {
+              "thinking": true,
+              "reasoning_effort": 50
+            }
+          },
+          "xhigh": {
+            "chat_template_kwargs": {
+              "thinking": true,
+              "reasoning_effort": 75
+            }
+          },
+          "max": {
+            "chat_template_kwargs": {
+              "thinking": true,
+              "reasoning_effort": 100
+            }
+          },
+          "none": {
+            "chat_template_kwargs": {
+              "thinking": false
+            }
+          },
+          "medium": {
+            "disabled": true
+          },
+          "minimal": {
+            "disabled": true
+          }
+        }
+      }
     }
   },
   "profiles": {
@@ -380,6 +580,159 @@
           "cpu_offload": true
         }
       }
+    },
+    "b300-tp4-1214": {
+      "arch": "amd64",
+      "platform": "linux/amd64",
+      "tp": 4,
+      "cpu_offload": false,
+      "min_vram_mib": 250000,
+      "gpu_names": [
+        "B300"
+      ],
+      "validation": "experimental-no-local-hardware",
+      "platform_digest": "sha256:327eb19763b5c91a06e750082348170eafb99e476f91eb0cb60328dc18b04961",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    "gb200-tp4-1214": {
+      "arch": "arm64",
+      "platform": "linux/arm64",
+      "tp": 4,
+      "cpu_offload": false,
+      "min_vram_mib": 180000,
+      "gpu_names": [
+        "GB200",
+        "B200"
+      ],
+      "validation": "experimental-no-local-hardware",
+      "platform_digest": "sha256:b1bea6490db94268e68577929ae4b800a662b91a3cd4a1fcba81cfb3946ddcff",
+      "model": "deepseek-v4.1-flash-1214",
+      "host_memory_note": "Unvalidated GB200 TP4 candidate using the B200 engine baseline on ARM64. 180000 MiB per GPU is a provisional guard, not a measured minimum. Validate actual memory, local four-GPU visibility, NUMA and kernels before deployment."
+    },
+    "gb300-tp4-1214": {
+      "arch": "arm64",
+      "platform": "linux/arm64",
+      "tp": 4,
+      "cpu_offload": false,
+      "min_vram_mib": 250000,
+      "gpu_names": [
+        "GB300",
+        "B300"
+      ],
+      "validation": "experimental-no-local-hardware",
+      "platform_digest": "sha256:b1bea6490db94268e68577929ae4b800a662b91a3cd4a1fcba81cfb3946ddcff",
+      "model": "deepseek-v4.1-flash-1214"
+    },
+    "gb300-tp2-1214": {
+      "arch": "arm64",
+      "platform": "linux/arm64",
+      "tp": 2,
+      "cpu_offload": true,
+      "min_vram_mib": 250000,
+      "gpu_names": [
+        "GB300",
+        "B300"
+      ],
+      "validation": "experimental-no-local-hardware",
+      "host_memory_note": "Engram offload alone is about 189 GiB across this replica; budget host memory for loading and the OS as well.",
+      "platform_digest": "sha256:b1bea6490db94268e68577929ae4b800a662b91a3cd4a1fcba81cfb3946ddcff",
+      "min_host_available_gib": 256,
+      "model": "deepseek-v4.1-flash-1214",
+      "engine_options": {
+        "--engram-config": {
+          "cpu_offload": true
+        }
+      }
+    },
+    "b300-tp4-dspark-1214": {
+      "arch": "amd64",
+      "platform": "linux/amd64",
+      "tp": 4,
+      "cpu_offload": false,
+      "min_vram_mib": 250000,
+      "gpu_names": [
+        "B300"
+      ],
+      "validation": "experimental-no-local-hardware",
+      "platform_digest": "sha256:327eb19763b5c91a06e750082348170eafb99e476f91eb0cb60328dc18b04961",
+      "model": "deepseek-v4.1-flash-1214",
+      "purpose": "Single-user generation latency; concurrent throughput may be lower",
+      "engine_options": {
+        "--speculative-config": {
+          "method": "dspark",
+          "num_speculative_tokens": 5,
+          "draft_sample_method": "probabilistic",
+          "rejection_sample_method": "block",
+          "enable_adaptive_verification": false
+        },
+        "--compilation-config": {
+          "mode": 0,
+          "cudagraph_mode": "FULL_DECODE_ONLY",
+          "cudagraph_capture_sizes": [
+            6,
+            12,
+            24
+          ]
+        }
+      },
+      "environment": {
+        "VLLM_USE_RUST_FRONTEND": "1",
+        "TILELANG_CACHE_DIR": "/root/.cache/tilelang",
+        "CUDA_CACHE_PATH": "/root/.cache/nvidia"
+      }
+    },
+    "b200-tp4-1214": {
+      "arch": "amd64",
+      "platform": "linux/amd64",
+      "tp": 4,
+      "cpu_offload": false,
+      "min_vram_mib": 180000,
+      "gpu_names": [
+        "B200"
+      ],
+      "validation": "experimental-no-local-hardware",
+      "platform_digest": "sha256:327eb19763b5c91a06e750082348170eafb99e476f91eb0cb60328dc18b04961",
+      "model": "deepseek-v4.1-flash-1214",
+      "engine_options": {
+        "--engram-config": {
+          "cpu_offload": false
+        }
+      }
+    },
+    "b200-tp4-cpu-1214": {
+      "arch": "amd64",
+      "platform": "linux/amd64",
+      "tp": 4,
+      "cpu_offload": true,
+      "min_vram_mib": 180000,
+      "gpu_names": [
+        "B200"
+      ],
+      "validation": "experimental-no-local-hardware",
+      "platform_digest": "sha256:327eb19763b5c91a06e750082348170eafb99e476f91eb0cb60328dc18b04961",
+      "model": "deepseek-v4.1-flash-1214",
+      "engine_options": {
+        "--engram-config": {
+          "cpu_offload": true
+        }
+      },
+      "min_host_available_gib": 256,
+      "host_memory_note": "256 GiB MemAvailable is a conservative guard, not a measured minimum. Engram uses host memory; validate NUMA placement and performance."
+    },
+    "rtx6000d-tp8-1214": {
+      "arch": "amd64",
+      "platform": "linux/amd64",
+      "tp": 8,
+      "cpu_offload": true,
+      "min_vram_mib": 85000,
+      "gpu_names": [
+        "RTX 6000D"
+      ],
+      "validation": "experimental-no-local-hardware",
+      "platform_digest": "sha256:9db5b819a319fb99998c1fc262d06643208e03c6903a7e2aaa5de7ea832d6d9f",
+      "model": "deepseek-v4.1-flash-sm120-1214",
+      "min_host_available_gib": 256,
+      "host_memory_note": "Experimental SM120 TP8; at least 256 GiB available host memory for CPU Engram. Eight-GPU CUDA/NCCL, verified model loading, API smoke and native OpenCode tool roundtrip passed. Full 32K boundary, concurrency, long-run stability and performance tuning are not validated."
     }
   },
   "legacy_environment": {

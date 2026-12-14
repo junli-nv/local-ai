@@ -14,6 +14,16 @@ class RTX6000DTests(unittest.TestCase):
     def test_original_catalog_is_unchanged(self):
         value = copy.deepcopy(catalog())
         value.pop("model", None)
+        value["models"].pop("deepseek-v4.1-flash-1214")
+        value["models"].pop("deepseek-v4.1-flash-sm120-1214")
+        value["profiles"].pop("b300-tp4-1214")
+        value["profiles"].pop("gb200-tp4-1214")
+        value["profiles"].pop("gb300-tp4-1214")
+        value["profiles"].pop("gb300-tp2-1214")
+        value["profiles"].pop("b300-tp4-dspark-1214")
+        value["profiles"].pop("b200-tp4-1214")
+        value["profiles"].pop("b200-tp4-cpu-1214")
+        value["profiles"].pop("rtx6000d-tp8-1214")
         # v1.4.1 changes only user-confirmed validation metadata for this baseline recipe.
         self.assertEqual(
             value["profiles"]["gb300-tp4"]["validation"], "hardware-validated-user-confirmed"

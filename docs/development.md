@@ -1,5 +1,7 @@
 # 开发与扩展流程
 
+> **v3.0.0** 默认仍为原版 Flash。可运行配方名追加 -1214 即可选择新模型。Rubin 仍仅规划。chat --model 使用计划里的完整服务名。回退前保留旧权重和原端点配置。 八组清单计划和十项 OpenCode 1.19.6 模拟检查通过。2026-12-14，Flash 1214 在四张 B300 上使用 vLLM 0.32.0 和 OpenCode 1.19.6，通过编辑测试、排障和续聊。流式 API 在一轮返回两个工具调用并正确接收两项结果。其他配方、严格断网和跨版本历史恢复仍待验证。
+
 ## 每次修改前先同步远端基线
 
 每次开始代码、测试或文档修改前，先确认实际 Git 开发目录、当前分支、提交和工作区状态，再获取 origin 的最新代码与标签。不能只查看本地 tag 或安装目录的版本号就判断远端最新版本。记录本次基线提交；多人、多机器或长任务恢复时重新核对。
@@ -164,7 +166,7 @@ GPU 服务端负责推理；BCM 客户端用当前用户权限执行文件、She
 | 配置节 | 本项目的用途 |
 |---|---|
 | `build-system` | 使用 setuptools>=68 构建安装包 |
-| `project` | 包名 cluster-local-ai、版本 1.4.4、Python>=3.10；运行时第三方依赖为空 |
+| `project` | 包名 cluster-local-ai、版本 3.0.0、Python>=3.10；运行时第三方依赖为空 |
 | `project.scripts` | 安装后的 local-ai 命令调用 local_ai.cli:main |
 | `tool.setuptools` | 从 src 查找模块，并将 profiles.json 包含到安装包 |
 | `project.optional-dependencies` | dev 组包含 Ruff 0.14.2，仅开发时安装 |

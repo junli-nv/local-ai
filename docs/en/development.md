@@ -1,5 +1,7 @@
 # Development workflow
 
+> **v3.0.0** Original Flash remains the default. Append -1214 to any runnable profile. Rubin remains planning only. Use the exact served name from the plan with chat --model. Keep old weights and the original endpoint settings for rollback. Eight inventory plans and ten OpenCode 1.19.6 mock checks passed. 2026-12-14: Flash 1214 on four B300 GPUs with vLLM 0.32.0 and OpenCode 1.19.6 passed edit-test, diagnose and resume. The streaming API returned two tool calls in one turn and accepted both results. Other profiles, strict network isolation and cross-version history restore remain unverified.
+
 ## Synchronize the remote baseline before every change
 
 Before starting code, test or documentation changes, identify the actual Git checkout, branch, commit and working-tree state, then fetch current origin code and tags. Local tags or an installed program version do not establish the latest remote version. Record the baseline commit; recheck when resuming long work or collaborating across people or machines.
@@ -209,7 +211,7 @@ pyproject.toml configures Python packaging and developer tools; ordinary source-
 | Section | Purpose here |
 |---|---|
 | build-system | setuptools>=68 build backend |
-| project | cluster-local-ai 1.4.4, Python>=3.10, no third-party runtime dependencies |
+| project | cluster-local-ai 3.0.0, Python>=3.10, no third-party runtime dependencies |
 | project.scripts | Installed local-ai entry point: local_ai.cli:main |
 | tool.setuptools | Find packages under src and include profiles.json |
 | project.optional-dependencies | dev extra installs Ruff 0.14.2 |

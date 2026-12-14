@@ -2,6 +2,10 @@
 
 [English](README.en.md)
 
+> Flash 1214 新增八组部署配方。首次在线安装客户端使用 OpenCode 1.19.6。已有安装默认复用原版本，升级时在 install 命令中显式指定 `--client-version 1.19.6`。
+
+使用 Flash 1214 时，B300 服务端选择 `--profile b300-tp4-1214`，客户端选择 `--model DeepSeek-V4.1-Flash-1214`。已有安装沿用各自保存的默认值。
+
 **local-ai 是一个面向本地集群的 AI 工作助手，帮助用户通过自然语言完成系统运维、代码开发和日常文件处理。**
 
 它将本地大模型服务与终端中的工具执行结合起来：用户描述任务，助手结合工作目录中的文件和实际命令结果进行分析，并在用户授权范围内调用工具完成工作。项目使用 vLLM 提供模型推理、OpenCode 提供交互与工具能力，负责将两者的安装、连接、配置和离线交付组织成一套可复用流程。
@@ -31,7 +35,7 @@
 
 ## 安装与使用
 
-当前版本为 v2.1.4，以下示例下载该标签的完整源码。./local-ai --version 应显示 2.1.4。[发布说明](docs/release-2.1.4.md)和[验证记录](docs/validation.md)列出本版变更和验收范围。
+当前版本为 v3.0.0，以下示例下载该标签的完整源码。./local-ai --version 应显示 3.0.0。[发布说明](docs/release-3.0.0.md)和[验证记录](docs/validation.md)列出本版变更和验收范围。
 
 ## 示例约定与文档入口
 
@@ -100,7 +104,7 @@ BCM 架构独立选择。配置只使用同一 OS 可见的本地 GPU；GB300 TP
 
 ```bash
 sudo install -d -o "$(id -u)" -g "$(id -g)" /raid/local-ai
-curl -fL --retry 3 https://github.com/junli-nv/local-ai/archive/refs/tags/v2.1.4.tar.gz -o /tmp/local-ai-source.tar.gz
+curl -fL --retry 3 https://github.com/junli-nv/local-ai/archive/refs/tags/v3.0.0.tar.gz -o /tmp/local-ai-source.tar.gz
 tar -xzf /tmp/local-ai-source.tar.gz --strip-components=1 -C /raid/local-ai
 cd /raid/local-ai
 ./local-ai --version
@@ -209,7 +213,7 @@ start 默认等待 600 秒，加载和编译期间显示 NOT READY 及日志位�
 
 ```bash
 sudo install -d -o "$(id -u)" -g "$(id -g)" /raid/local-ai
-curl -fL --retry 3 https://github.com/junli-nv/local-ai/archive/refs/tags/v2.1.4.tar.gz -o /tmp/local-ai-source.tar.gz
+curl -fL --retry 3 https://github.com/junli-nv/local-ai/archive/refs/tags/v3.0.0.tar.gz -o /tmp/local-ai-source.tar.gz
 tar -xzf /tmp/local-ai-source.tar.gz --strip-components=1 -C /raid/local-ai
 cd /raid/local-ai
 ```

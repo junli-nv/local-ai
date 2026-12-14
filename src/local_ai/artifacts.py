@@ -16,7 +16,7 @@ from pathlib import Path
 from . import __version__, installlog, native_cache
 from .common import arch, atomic_json, private_dir, run, sha256, verify_elf
 
-VERSION = "1.19.5"
+VERSION = "1.19.6"
 
 
 def verify_integrity(path, integrity):

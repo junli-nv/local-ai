@@ -65,7 +65,7 @@ class CompletionTests(unittest.TestCase):
         self.assertIn("--port", self.complete("server", "start", "--gpus=0,1", "--")[1])
         self.assertEqual(
             self.complete("install", "--role", "=", "server", "--profile=b300-tp4-d"),
-            ("values", ["--profile=b300-tp4-dspark"]),
+            ("values", ["--profile=b300-tp4-dspark", "--profile=b300-tp4-dspark-1214"]),
         )
 
     def test_completion_bypasses_dispatch_and_logging(self):

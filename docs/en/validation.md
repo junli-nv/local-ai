@@ -1,5 +1,7 @@
 # Validation record
 
+> **v3.0.0** Eight inventory plans and ten OpenCode 1.19.6 mock checks passed. 2026-12-14: Flash 1214 on four B300 GPUs with vLLM 0.32.0 and OpenCode 1.19.6 passed edit-test, diagnose and resume. The streaming API returned two tool calls in one turn and accepted both results. Other profiles, strict network isolation and cross-version history restore remain unverified.
+
 ## v2.1.4 Automatic background task toasts
 
 Regression coverage runs the plugin with Python RPC to check toast-only completion, explicit follow-up for unread results, deduplication of already-read output, and session restart. The release commit's Linux native check covers Bash backgrounding, readable output, toast acknowledgement, and explicit follow-up.
