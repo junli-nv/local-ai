@@ -21,6 +21,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from local_ai import native_cache
 from local_ai.artifacts import validate
 from local_ai.client import prepare
 from local_ai.common import client_home, private_dir
@@ -106,6 +107,8 @@ def interactive_exit(command):
 
 def check(assets):
     manifest = validate(assets)
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        native_cache.prepare_public(assets, manifest["version"])
     with tempfile.TemporaryDirectory(prefix="local-ai-contract-") as directory:
         root = Path(directory)
         os.environ["HOME"] = str(root / "home")
