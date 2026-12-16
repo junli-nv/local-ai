@@ -2,7 +2,7 @@
 
 在 **BCM 客户端**使用普通聊天，文件必须能被当前账户读取。GPU 节点只接收模型请求；仅把文件放在 GPU 节点上不会让客户端自动看到它。目录可以是当前项目，也可以是你明确指定的其他本地目录。
 
-v1.3.0 已包含本功能。已有安装按[程序更新指南](update.md)选择 --version v3.0.0，无需重新下载模型或镜像。
+已有安装按[程序更新指南](update.md)更新文档工具；无需重新下载模型或镜像。
 
 ## 准备与使用
 
@@ -46,8 +46,7 @@ sudo apt-get install --no-install-recommends poppler-utils libreoffice-writer li
 
 Excel 文字读取不重新计算公式，缓存可能过期，日期可能显示为原始序列值。需要数值计算时另行校验；版面转换也可能重算或调整 Office 文件的显示。原文件不被写入。扫描件文字依靠视觉识别，关键参数、编号和表格应核对原页。
 
-
-## 网页与本地视频（v1.3.7）
+## 网页与本地视频
 
 新开聊天自动连接 documents_read_webpage 和 documents_read_video，直接给 URL 或本地
 视频路径即可。网页正文、同名 UTF-8 SRT/VTT 字幕仅用 Python 标准库，不增加基础依赖。
@@ -98,9 +97,7 @@ doctor 显示 pdf_ready 和 office_render_ready。缺少依赖时按错误提示
 
 local-ai export 会携带源码中的文档工具，但不会携带宿主机的 Poppler/LibreOffice。目标 BCM 必须通过适配其发行版和架构的系统软件源、离线仓库或管理员预置安装这些依赖，并运行 document doctor 确认。不能把另一台主机的 /usr/bin 程序直接复制当作完整离线安装。
 
-[English version](en/documents.md)
-
-## v2.1.3：PDF 文字备用后端
+## PDF 文字备用后端
 
 BCM 问题优先查询 `/cm/shared/docs` 中与版本及组件匹配的手册，标注实际文件和 PDF 页码。BCM 模板还提供 `/cm/node-installer` 的 nodeinstaller 位置；节点启动问题只定向检查关联 `/cm/images` 镜像。应用模板的方法见[个人规则](../templates/opencode/agent-instructions.md)。
 
@@ -117,4 +114,8 @@ BCM 问题优先查询 `/cm/shared/docs` 中与版本及组件匹配的手册，
 
 读取及 doctor 不自动安装或联网。doctor 分别报告 `pdf_text_ready`、`pdf_render_ready`、`pdf_text_backend`；`pdf_ready` 表示文字和渲染均可用。auto 缺渲染器时返回文字及未查看图片/版面的警告；只有渲染器时返回页面图片及文字后端缺失说明。显式 text/render 不悄悄降级。pypdf 不提供 OCR；扫描件、图表仍需 Poppler 渲染和支持图片的模型，空文字不等于全文已读。
 
-该后端与模板改动在v2.1.3，原 v2.1.2 标签未包含。程序升级后重新进入聊天；个人 BCM 模板需重新运行 `./local-ai install --role client --instructions bcm` 应用并重启客户端。独立虚拟环境不随公共 export 或历史迁移携带，离线目标机需预备 wheel 后运行上述命令。
+程序升级后重新进入聊天；个人 BCM 模板需重新运行 `./local-ai install --role client --instructions bcm` 应用并重启客户端。独立虚拟环境不随公共 export 或历史迁移携带，离线目标机需预备 wheel 后运行上述命令。
+
+---
+
+[English version](en/documents.md)

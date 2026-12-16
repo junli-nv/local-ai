@@ -2,15 +2,9 @@
 
 [English](README.en.md)
 
-> Flash 1214 新增八组部署配方。首次在线安装客户端使用 OpenCode 1.19.6。已有安装默认复用原版本，升级时在 install 命令中显式指定 `--client-version 1.19.6`。
-
-使用 Flash 1214 时，B300 服务端选择 `--profile b300-tp4-1214`，客户端选择 `--model DeepSeek-V4.1-Flash-1214`。已有安装沿用各自保存的默认值。
-
 **local-ai 是一个面向本地集群的 AI 工作助手，帮助用户通过自然语言完成系统运维、代码开发和日常文件处理。**
 
 它将本地大模型服务与终端中的工具执行结合起来：用户描述任务，助手结合工作目录中的文件和实际命令结果进行分析，并在用户授权范围内调用工具完成工作。项目使用 vLLM 提供模型推理、OpenCode 提供交互与工具能力，负责将两者的安装、连接、配置和离线交付组织成一套可复用流程。
-
-[托管执行](docs/execution.md)支持插话、暂停/恢复/停止、PTY 输入及接管自有进程组。[批处理与迁移](docs/automation.md)给出最短示例：./local-ai chat run "任务"、./local-ai chat run --prompt-file task.txt，以及 ./collect.sh | ./local-ai chat run --prompt-file -。更新程序后重新进入聊天以加载新插件。 v2.1.4 已对完成通知去重：已完整读取的任务只弹提示，未处理的结果仍自动续做；原 v2.1.2 标签不包含此修复。
 
 ## 能做什么
 
@@ -33,11 +27,19 @@
 
 当前受管服务端使用 NVIDIA 工具链，各硬件配方的验证范围见下表及[验证记录](docs/validation.md)。客户端通过兼容的模型 API 连接服务；其他后端仍需验证模型、工具调用等兼容性。项目目前不提供多租户网关或用户配额，适合在已有账户权限和网络管理体系内使用。
 
-## 安装与使用
+## 版本与默认值
 
 当前版本为 v3.0.0，以下示例下载该标签的完整源码。./local-ai --version 应显示 3.0.0。[发布说明](docs/release-3.0.0.md)和[验证记录](docs/validation.md)列出本版变更和验收范围。
 
-## 示例约定与文档入口
+| 项目 | 当前行为 |
+|---|---|
+| OpenCode | 首次在线安装默认 **1.19.6**；已有安装复用原版本；关闭自动更新 |
+| 默认模型 | **DeepSeek-V4.1-Flash**，使用配方中固定的 revision 和镜像摘要 |
+| Flash 1214 | 显式选择 `b300-tp4-1214` 等配方；客户端使用对应服务名 `DeepSeek-V4.1-Flash-1214` |
+
+默认版本继续固定，不自动追随上游。升级已有 OpenCode、切换模型和更新 local-ai 程序是三项独立操作，见[更新已有安装](#更新已有安装)。Flash 1214 的四卡 B300 工作流已有实测，其他配方的验收范围分别见[发布说明](docs/release-3.0.0.md)和[验证记录](docs/validation.md)。
+
+## 安装示例约定
 
 | 对象 | 全文统一含义 |
 |---|---|
@@ -49,22 +51,6 @@
 | http://GPU001:18000/v1 | 模型地址，将 GPU001 换成实际主机名或 IP |
 
 普通账户需相应 sudo / Docker 权限；root 可省略 sudo。默认数据目录跟随启动脚本位置。本流程不设置 LOCAL_AI_DATA_DIR 或 --data-dir。
-
-| 文档 | 用途 |
-|---|---|
-| 本页 | 首次在线安装、启动、聊天、配置及迁移入口 |
-| [部署指南](docs/deployment.zh-CN.md) | CDI、存储故障、实例重建、DSpark/预热与双实例 |
-| [命令手册](docs/commands.md) | 参数、默认值、退出码、会话恢复与客户端版本 |
-| [持久工作指令](templates/opencode/agent-instructions.md) | 安装时自动应用通用/BCM 模板、个人规则备份、管理区块、生效检查及提示词参考来源 |
-| [离线部署](docs/offline.md) | 已安装环境迁移，或联网准备后离线安装 |
-| [架构](docs/architecture.md)、[开发指南](docs/development.md) | 模块设计、扩展和接手开发 |
-| [执行期间新消息响应](docs/client-steering.md)、[后台任务](docs/execution.md) | 同步调用基线与 v2 托管任务、插话、暂停/停止 |
-
-[推理优化与引擎探索记录](docs/performance.md)保存 DSpark 参数依据、首次编译处理、SGLang 探索及后续复测方法，供继续开发参考。
-
-文档工具支持轻量网页正文读取、本地视频字幕和可选 FFmpeg 抽帧；基础客户端无新增依赖。用法与 BMC/Redfish 边界见[网页与视频](docs/documents.md#网页与本地视频v137)。
-
-在聊天中可按目录读取 PDF、图片、Word、Excel 和 PPT。使用方法及客户端转换依赖见[富文档指南](docs/documents.md)。
 
 ## 安装前提
 
@@ -120,47 +106,9 @@ Docker 客户端必须能连接本机 Docker 守护进程。下面先完成 CDI 
 
 ### 配置 GPU 的 CDI 设备定义（首次部署必查）
 
-**在 GPU001 执行。** 新机器即使 nvidia-smi 正常，也需要核实 CDI 定义。nvidia-ctk cdi list 必须包含准备使用的每张卡的 nvidia.com/gpu=GPU-... UUID 别名；已有完整别名时无需重复生成。
+在 GPU001 将 `nvidia-ctk cdi list` 与 `nvidia-smi --query-gpu=index,uuid --format=csv,noheader` 对照。准备使用的 0–3 号 GPU 必须各有 `nvidia.com/gpu=GPU-...` UUID 别名，且没有重复或冲突定义。
 
-先解读上面的 systemctl status 输出：Toolkit 1.18 起提供自动刷新机制；.path 通常应为 enabled、active (waiting)，.service 是一次性任务，成功运行后显示 inactive (dead) 属正常情况，应核对最近一次执行为 status=0/SUCCESS。status 对 inactive 或不存在的单元可能返回非零，不能仅凭退出码认定 CDI 不可用，也不要因此跳过 cdi list 和 UUID 核对。旧版 Toolkit 或未提供该单元的安装可使用手动定义，Unit not found 不等于 GPU/驱动故障。
-
-若服务显示 failed、执行失败或一直未生成定义，先查看日志：
-
-```bash
-sudo journalctl -u nvidia-cdi-refresh.service -b --no-pager -n 100
-```
-
-若使用自动刷新且单元未启用，在确认 /etc/cdi 与 /var/run/cdi 没有重复或冲突的 NVIDIA 定义后启用：
-
-```bash
-sudo systemctl enable --now nvidia-cdi-refresh.path nvidia-cdi-refresh.service
-```
-
-若列表为空或缺少所选 UUID，系统有自动刷新服务时执行：
-
-```bash
-sudo systemctl restart nvidia-cdi-refresh.service
-systemctl status nvidia-cdi-refresh.service --no-pager
-nvidia-ctk cdi list
-```
-
-如果提示 Unit nvidia-cdi-refresh.service not found，改用下面的手动生成方式。先确认 /etc/cdi 和 /var/run/cdi 中没有其他有效或冲突的 NVIDIA 定义；不要同时保留重复定义。
-
-若服务存在但刷新失败，先按上面的日志排障；确需改为手动管理时，先停用自动刷新单元并处理已有定义，避免两种生成方式产生重复条目。自动刷新不会覆盖所有 MIG 重配置场景，调整后仍需显式刷新并核对 UUID。机制与状态示例见 [NVIDIA CDI 官方说明](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/cdi-support.html)。
-
-```bash
-sudo install -d /etc/cdi
-sudo nvidia-ctk cdi generate --device-name-strategy uuid --output=/etc/cdi/nvidia.yaml
-nvidia-ctk cdi list
-```
-
-将列表与本机 GPU UUID 核对：
-
-```bash
-nvidia-smi --query-gpu=index,uuid --format=csv,noheader
-```
-
-**成功标志：** 准备使用的 0–3 号 GPU 均有对应的 nvidia.com/gpu=GPU-... 别名，且没有冲突错误。只有确认后才继续下方安装。仍缺别名或有重复定义时先停止排查，不能仅因 nvidia-smi 能看到 GPU 就继续启动。手动定义需在驱动、GPU 或 MIG 配置改变后重新生成。
+`nvidia-cdi-refresh.service` 是一次性任务，成功后显示 inactive (dead) 可以正常；须核对最近执行为 `status=0/SUCCESS`，不能只看 systemctl 退出码。别名缺失、刷新失败或单元不存在时，按[CDI 配置](docs/deployment.zh-CN.md#cdi-配置)完成刷新或手动生成，再继续安装。
 
 首次 inspect 提示 No such image 可正常继续；随后 pull 若报 metadata.db 不存在，应停止安装，按[Docker 存储故障](docs/deployment.zh-CN.md#docker-存储故障)处理。Docker active 不代表存储正常；--data-dir 不迁移 Docker/containerd 数据库，多节点不能共享其活动数据库。
 
@@ -192,20 +140,7 @@ start 默认等待 600 秒，加载和编译期间显示 NOT READY 及日志位�
 
 偏向单用户生成速度时，可选 b300-tp4-dspark，并显式使用 --warmup 提前触发部分首次编译，操作见[部署指南](docs/deployment.zh-CN.md#单用户-dspark-与显式预热)。READY 只表示 API 健康，WARMUP COMPLETE 表示有限推理预热完成；已有实例更换配方须显式重建。
 
-### 可选：在服务端测试性能
-
-使用 `server benchmark`。
-使用包含该功能的源码，在 GPU001 的 /raid/local-ai、实例 a 就绪且有 GPU 使用权时执行：
-
-```bash
-./local-ai server benchmark --name a
-```
-
-默认本机 API、单并发、1024 个输入/256 个输出 token，先预热一轮，再测三轮。
-报告首段输出延迟、完整请求耗时、每请求输出速度和总吞吐；速度包含排队与预填充，不是纯解码指标。
-进度和摘要写 stderr，完整 JSON 自动保存到 instances/a/benchmark-随机标识.json。
-无需 BCM 或额外依赖；比较时避免其他业务流量。参数、统计口径及失败处理见[本机性能测试](docs/commands.md#本机性能测试)。
-当前只完成本地模拟 API 逻辑验证，未取得真实 GPU 性能结果。
+性能测试会生成实际 GPU 请求，请在取得资源使用权后按[本机性能测试](docs/commands.md#本机性能测试)执行；该工具目前仅通过模拟 API 逻辑验证。
 
 ## 2. 在 BCM 安装并使用
 
@@ -246,10 +181,16 @@ mkdir -p /home/alice/project
 # 在 BCM 项目中交互聊天
 ./local-ai chat --project /home/alice/project
 # 执行一次任务后退出；hostname 应返回 BCM 主机名
-./local-ai chat --project /home/alice/project --run '请用 bash 执行 hostname 并报告实际输出。'
+./local-ai chat run --project /home/alice/project '请用 bash 执行 hostname 并报告实际输出。'
 ```
 
 三条命令连接同一个 GPU001:18000 服务，分别演示检查、交互和单次任务。临时覆盖连接用 chat --endpoint URL，不会改写已保存的地址。第二实例的端口见[双实例](docs/deployment.zh-CN.md#双实例与多人使用)。
+
+### 批处理、后台任务与文档
+
+`./local-ai chat run --prompt-file task.txt` 从文件执行任务，`./collect.sh | ./local-ai chat run --prompt-file -` 从标准输入提供内容；批处理默认将助手文本写到 stdout，心跳与进度写到 stderr。完整示例见[批处理与迁移](docs/automation.md)。
+
+交互聊天中的[托管执行](docs/execution.md)支持插话、暂停、恢复、停止和 PTY 输入；已托管任务在退出聊天后继续运行。已完整读取的完成结果只弹提示，未处理的结果仍触发自动跟进。读取 PDF、Office、网页及本地视频的依赖和限制见[富文档指南](docs/documents.md)。
 
 ### 启用 Tab 补全（可选）
 
@@ -309,9 +250,19 @@ chat --endpoint 不改写 installation.json，也不要求重新安装。--check
 
 ## 更新已有安装
 
-按[程序更新指南](docs/update.md)分别更新 GPU 和 BCM 的实际程序目录，保留资源、配置与运行实例。独立 scripts/update.py 支持指定标签、本地源码包和备份回退，不执行 install 或资源准备。旧安装没有脚本时，指南给出首次获取方法。
+GPU001 和 BCM 分别按[程序更新指南](docs/update.md)更新各自的 local-ai 程序目录。更新器保留资源、连接配置和运行实例；支持活动检查、程序备份和回退。程序备份不包含个人聊天历史。
 
-更新前可先用 --check 检测活动客户端，更新默认拒绝已检测到的活动进程；程序备份另带回退脚本，不包含聊天历史。见[更新指南](docs/update.md#升级前检查活动客户端)。
+**已有 OpenCode 升级到 1.19.6：** 在 BCM 退出聊天，按[私有历史备份](docs/automation.md)保全用户状态，再在实际安装目录执行：
+
+```bash
+cd /raid/local-ai
+./local-ai install --role client --client-version 1.19.6
+./local-ai chat --check
+```
+
+保留原安装的个人规则选项（如 `--instructions bcm`）；自定义客户端目录和离线升级见[客户端升级](docs/update.md#升级-opencode)。新开或恢复聊天后使用新客户端，无需重启 GPU 推理服务。`chat --check` 只检查连接和模型，不代替原生客户端与历史迁移验收。
+
+切换 Flash 1214 需要另行准备对应模型、显式重建 GPU 实例，并设置 BCM 的模型名；按[模型切换](docs/deployment.zh-CN.md#选择模型与配方)操作。仅更新程序不会升级已安装 OpenCode，也不会替换正在运行的模型。
 
 ## 导出与离线安装
 
@@ -328,6 +279,24 @@ airgap 环境启动聊天使用 `npm_config_offline=true ./local-ai chat`，避�
 
 两条路线均注明执行主机、转移文件、校验、离线导入和验收，包含 BCM 客户端部署。目标机驱动和 Docker 仍需预装，原实例和个人历史不随包迁移。开发检查见[开发指南](docs/development.md)。
 
+## 文档导航
+
+| 文档 | 用途 |
+|---|---|
+| 本页 | 首次在线安装、启动、聊天、配置及迁移入口 |
+| [部署指南](docs/deployment.zh-CN.md) | CDI、存储故障、实例重建、DSpark/预热与双实例 |
+| [命令手册](docs/commands.md) | 参数、默认值、退出码、会话恢复与客户端版本 |
+| [持久工作指令](templates/opencode/agent-instructions.md) | 安装时自动应用通用/BCM 模板、个人规则备份、管理区块、生效检查及提示词参考来源 |
+| [离线部署](docs/offline.md) | 已安装环境迁移，或联网准备后离线安装 |
+| [更新指南](docs/update.md) | 程序更新、OpenCode 1.19.6 升级、备份与回退 |
+| [批处理与迁移](docs/automation.md) | 单次任务、文件/管道输入、私有历史备份与恢复 |
+| [富文档指南](docs/documents.md) | PDF、Office、网页、本地视频及可选依赖 |
+| [验证记录](docs/validation.md)、[性能探索](docs/performance.md) | 实测证据、历史对照及未验证范围 |
+| [架构](docs/architecture.md)、[开发指南](docs/development.md) | 模块设计、扩展和接手开发 |
+| [执行期间新消息响应](docs/client-steering.md)、[后台任务](docs/execution.md) | 同步调用基线与 v2 托管任务、插话、暂停/停止 |
+
+旧版发布说明与带日期的验证记录保留用于追溯；当前安装步骤以本页和对应指南为准。
+
 ## 许可证
 
-项目代码采用 [Apache-2.0 许可证](LICENSE)。第三方组件沿用各自的许可证。
+项目代码采用 [Apache-2.0 许可证](LICENSE)。历史许可说明见 [LICENSES.md](LICENSES.md)，维护者信息见 [AUTHORS.md](AUTHORS.md)。第三方组件沿用各自的许可证。

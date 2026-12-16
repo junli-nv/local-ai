@@ -1,62 +1,6 @@
 # 使用手册与命令参考
 
-> **v3.0.0** 默认仍为原版 Flash。可运行配方名追加 -1214 即可选择新模型。Rubin 仍仅规划。chat --model 使用计划里的完整服务名。回退前保留旧权重和原端点配置。
-
-v1.4.2 将本地历史与服务器、安装目录解耦，默认和临时 endpoint 都复用所选历史。history list 用于查询旧记录，history update-endpoint 只用于旧版本兼容；日常切换无需更新历史。
-
-## 任务诊断与工作流回归（v1.4.0）
-
-在 BCM 的 /raid/local-ai 使用 v3.0.0；这些功能自 v1.4.0 提供，更早归档不包含。
-普通 chat 自动保存私有 run.json、events.jsonl 和 requests.jsonl；
-终端会提示本次日志目录。历史部署的旧记录不回填。
-
-```bash
-./local-ai client tasks --limit 20
-./local-ai client report --run-dir /home/alice/.local/state/local-ai/services/SERVICE/logs/RUN
-./local-ai chat --project /home/alice/project --run-timeout 300 --heartbeat 15 --run '检查项目测试并报告结果'
-```
-
-`client tasks` 的 --state-dir 默认个人状态根，--limit 默认 20、范围 1–1000。
-`client report` 的 --run-dir 必填，指向包含 run.json 的本次日志目录；两者只读，不请求模型。
-报告包含原 endpoint、模型、状态、恢复命令数组、工具调用和未完成调用。
-恢复前核实文件、作业和外部写操作是否已完成，不自动重放调用；进程退出不等于外部作业结束。
-
-chat 的 --run-timeout 默认 0（无限制），适用所有批处理入口，单位秒；超时清理本地客户端进程组并退出 124。
-Ctrl+C 清理该组并退出 130，SIGTERM 清理后退出 143，不撤销已发生的文件或远端操作。--heartbeat 默认 15 秒，0 关闭，仅批处理打印到 stderr。
---direct-api 绕过临时本机 API 观测转发器，保留原生事件和任务记录，适合诊断兼容性；默认启用观测。
-转发器仅监听 127.0.0.1 随机端口，退出即关闭；观测地址不改变连接与历史身份，默认历史和临时连接规则见下文。
-原生 SDK 依赖和锁文件按客户端身份复用到独立配置目录；冷启动可能初始化依赖，后续会话复用已有材料。不会复制旧会话的连接配置或个人规则。
-
-请求报告直接读取 API usage；cached_tokens 缺失为 null（未知），不从服务端全局命中率推断单次请求缓存。
-first_content_seconds 是首个非空文本、reasoning 或工具调用片段的延迟，不是精确 token 时刻。
-API 与工具耗时分别累计，可能重叠，不能相加当作任务墙钟时间；无法分离的网络、排队和 prefill 不伪造细分。
-latest_input_tokens/context_fraction 仅在 API usage 与模型窗口均已知时可用，不是实时逐 token 测量。
-
-原生自动压缩与 prune 保留；插件为摘要补充目标、约束、证据、决定及未完成操作的交接要求。
-交互输入 /handoff 请求只做交接摘要，保留在原生会话历史；不会自动执行后续任务。
-摘要仍由模型生成，需要核对事实；不承诺无限上下文或完全不遗忘。
-observer_ready=false、malformed_records 或未完成流表示观测缺失，不能将缺失当作零耗时/零调用。
-新增诊断元数据不保存提示词、回答正文、工具参数或结果；已有 terminal.log 和原生历史仍可能包含任务内容。
-记录仅保存在私有状态，权限受当前账户控制，不上传、导出或提交 Git。
-
-显式执行 `client workflow` 会调用真实模型和本地工具，在全新的 --output 目录中创建隔离项目与历史：
-
-```bash
-./local-ai client workflow --endpoint http://GPU001:18000/v1 --client-dir /raid/local-ai/clients/amd64 --case edit-test --output /home/alice/workflow-edit
-./local-ai client workflow --endpoint http://GPU001:18000/v1 --case diagnose --output /home/alice/workflow-diagnose
-./local-ai client workflow --endpoint http://GPU001:18000/v1 --case resume --output /home/alice/workflow-resume
-```
-
---endpoint 可取安装默认值，--model 取已配置模型或配方默认；--client-dir 按本机架构取默认。
---case 必填，可选 edit-test、diagnose、resume；--output 必填且不得已存在，避免覆盖数据。
---timeout 默认 90 秒，为每轮批处理期限，须大于 0 且不超过 3600；API 就绪检查另计。
-检查修复后测试通过且测试未被修改、诊断 JSON 正确、同一会话恢复后文件仅追加一次，并要求观察到工具调用。
-result.json 保存正确性与逐轮墙钟耗时，完整事件和 stderr 保留在输出目录；成功退出 0，失败 1，中断 130。
-只是一组小型验收，不代表复杂任务质量或生产 SLA。比较版本时固定模型、配方、负载并重复测试，分别保留输出目录。
-
-v1.4.0 支持加载客户端用户的个人工作指令；位置、模板组合及检查方法见 [持久工作指令配置](../templates/opencode/agent-instructions.md)。v1.4.3 起安装支持自动应用模板，聊天启动本身不改个人文件。
-
-全局 `./local-ai --version` 输出项目版本后退出；与 `client install --version` 的客户端版本选择参数不同。
+默认客户端为 OpenCode 1.19.6，已有安装复用原版本；默认模型仍为原版 Flash。版本与模型选择见 [README](../README.md#版本与默认值)，升级步骤见[更新指南](update.md)。
 
 ## 从哪里开始
 
@@ -78,7 +22,7 @@ v1.4.0 支持加载客户端用户的个人工作指令；位置、模板组合�
 ./local-ai chat --help
 ```
 
-通用格式为 `./local-ai 命令组 子命令 参数`；install、prepare、export、profiles 和 chat 没有下级子命令。
+通用格式为 `./local-ai 命令组 子命令 参数`；install、prepare、export、profiles 没有下级子命令；chat 支持交互调用和 run 批处理子命令。
 每一级都支持 `--help`。全局 `--debug` 必须放在命令组之前，用于错误时显示 Python 调用栈。
 
 ## 全部命令
@@ -115,8 +59,6 @@ chat 连接指定 API 并启动本机 OpenCode；不是登录容器后再执行�
 
 ## Bash 命令补全
 
-v1.3.3 新增此功能。
-
 在 GPU001 或 bcm-headnode 的 Bash 终端、程序目录 /raid/local-ai 中启用：
 
 ```bash
@@ -150,7 +92,7 @@ complete -r local-ai ./local-ai /raid/local-ai/local-ai
 ## 跨平台资源准备
 
 prepare 在任意 CPU 架构的联网准备机上下载目标 profile 的镜像与模型，不探测 GPU、
-不执行目标镜像、不安装客户端，也不修改 installation.json。prepare 自 v1.3.5 提供。完整介质流程见[离线准备](offline.md#场景二从联网环境下载并准备)。
+不执行目标镜像、不安装客户端，也不修改 installation.json。完整介质流程见[离线准备](offline.md#场景二从联网环境下载并准备)。
 
 --profile 必填且可重复；--data-dir 指定资源目录，默认程序根；--force 刷新镜像及
 固定模型 revision 的元数据。成功输出 prepared=true、started=false，日志为
@@ -188,7 +130,7 @@ BCM 使用 install --role client --endpoint http://GPU001:18000/v1，替代上�
 
 初次安装的 install --endpoint 仅在安装成功后将地址写入安装根目录 installation.json 的 endpoint 字段。不传该参数时保留已有地址；首次安装不会自动发现服务端地址。未保存地址时，chat 必须传 --endpoint；chat --endpoint 只覆盖本次连接，不保存。GPU 安装与 BCM 客户端设置分开配置。
 
-v1.4.3 起 install --role client/both 和 client install 默认应用中文通用模板到运行用户的个人 AGENTS.md；server 角色不应用。--instructions 可选 general（默认）、bcm（通用加 BCM）、none（不创建、修改或删除规则）；--instructions-language 可选 zh（默认）或 en，不决定模型回复语言。使用 sudo 只配置实际运行用户；准备机只打包公共客户端可选 none。已有内容保留，修改前生成权限 0600 的备份；重装更新 local-ai 管理区块，v2.0.1 另执行精确副本迁移，无变化则不写入。将自定义内容放在区块外；原 v2.0.0 不自动清理手工副本；v2.0.1 可迁移精确匹配的所选模板，定制文字保留。符号链接、其他用户文件、损坏标记或写入失败会报错。JSON 的 client.instructions（低级命令为 instructions）报告 path/status/template/language/backup；skipped 仅含 status。退出并恢复 OpenCode 后使用新规则，详见[配置与恢复](../templates/opencode/agent-instructions.md)。
+install --role client/both 和 client install 默认应用中文通用模板到运行用户的个人 AGENTS.md；server 角色不应用。--instructions 可选 general（默认）、bcm（通用加 BCM）、none（不创建、修改或删除规则）；--instructions-language 可选 zh（默认）或 en，不决定模型回复语言。使用 sudo 只配置实际运行用户；准备机只打包公共客户端可选 none。已有内容保留，修改前生成权限 0600 的备份；重装更新 local-ai 管理区块，v2.0.1 另执行精确副本迁移，无变化则不写入。将自定义内容放在区块外；原 v2.0.0 不自动清理手工副本；v2.0.1 可迁移精确匹配的所选模板，定制文字保留。符号链接、其他用户文件、损坏标记或写入失败会报错。JSON 的 client.instructions（低级命令为 instructions）报告 path/status/template/language/backup；skipped 仅含 status。退出并恢复 OpenCode 后使用新规则，详见[配置与恢复](../templates/opencode/agent-instructions.md)。
 
 ## 配置客户端默认值
 
@@ -517,22 +459,76 @@ tmux 自身的选取设置仍由用户管理；长对话可用 `/export` 导出�
 
 正常聊天直接指定文件或目录，不需要附件启动参数。document doctor 只检查转换器路径及 pdf_ready/office_render_ready，不安装软件。document read PATH 返回工具结果 JSON；--mode 可选 auto（默认）、text、render；--start 默认 1，--count 默认 3（允许 1–5），--offset 默认 0。失败退出非零，图片可能包含 base64。依赖安装、格式范围、出处与读取边界见[富文档指南](documents.md)。
 
-v1.3.7 新增 document web URL（--offset 默认 0），仅按请求读取 HTTP(S) 正文，
+document web URL（--offset 默认 0），仅按请求读取 HTTP(S) 正文，
 不提供搜索引擎。document video PATH 的 --mode 默认为 subtitles，可选 info、frames。
 frames 的 --start 默认 0 秒、--count 默认 3（1–5）、--interval 默认 10 秒；
 subtitles 的 --offset 默认 0。其余模式不接受这些非默认参数。document doctor
 额外报告 web_ready、video_sidecar_ready、video_info_ready、video_frames_ready
 和 video_tool_errors；FFmpeg/ffprobe 会实际执行版本检查。基础客户端无新增依赖，
 FFmpeg 可选，不会自动安装。启动与本地文档处理不请求外网，指定 URL 的请求失败会
-返回工具错误，不阻断后续本地工具调用。完整示例见[网页与视频](documents.md#网页与本地视频v137)。
+返回工具错误，不阻断后续本地工具调用。完整示例见[网页与视频](documents.md#网页与本地视频)。
 
 web_ready 仅表示标准库网页读取可用，不代表当前网络连通；自检不会请求外网。
 
 ## 程序更新
 
-v2.0.0 更新器包含 --check（只读活动检测，未就绪退出 3）与 --allow-active-clients（显式允许带活动会话更新程序，不停止进程）；程序备份含独立回退脚本，不包含聊天历史。旧脚本若无这些选项，先取得目标版本更新器。详见[活动检查](update.md#升级前检查活动客户端)。
+更新器包含 --check（只读活动检测，未就绪退出 3）与 --allow-active-clients（显式允许带活动会话更新程序，不停止进程）；程序备份含独立回退脚本，不包含聊天历史。旧脚本若无这些选项，先取得目标版本更新器。详见[活动检查](update.md#升级前检查活动客户端)。
 
 独立 Python 脚本 scripts/update.py 不属于 ./local-ai 子命令。--root、--version、--archive、--sha256、--rollback 的含义、完整示例、备份和退出码统一见[更新指南](update.md)。它不准备镜像、模型或客户端，也不重启推理服务；更换模型/镜像与升级原生 OpenCode 是独立操作。
+
+## 任务诊断与工作流回归
+
+在 BCM 的 /raid/local-ai 执行。
+普通 chat 自动保存私有 run.json、events.jsonl 和 requests.jsonl；
+终端会提示本次日志目录。历史部署的旧记录不回填。
+
+```bash
+./local-ai client tasks --limit 20
+./local-ai client report --run-dir /home/alice/.local/state/local-ai/services/SERVICE/logs/RUN
+./local-ai chat --project /home/alice/project --run-timeout 300 --heartbeat 15 --run '检查项目测试并报告结果'
+```
+
+`client tasks` 的 --state-dir 默认个人状态根，--limit 默认 20、范围 1–1000。
+`client report` 的 --run-dir 必填，指向包含 run.json 的本次日志目录；两者只读，不请求模型。
+报告包含原 endpoint、模型、状态、恢复命令数组、工具调用和未完成调用。
+恢复前核实文件、作业和外部写操作是否已完成，不自动重放调用；进程退出不等于外部作业结束。
+
+chat 的 --run-timeout 默认 0（无限制），适用所有批处理入口，单位秒；超时清理本地客户端进程组并退出 124。
+Ctrl+C 清理该组并退出 130，SIGTERM 清理后退出 143，不撤销已发生的文件或远端操作。--heartbeat 默认 15 秒，0 关闭，仅批处理打印到 stderr。
+--direct-api 绕过临时本机 API 观测转发器，保留原生事件和任务记录，适合诊断兼容性；默认启用观测。
+转发器仅监听 127.0.0.1 随机端口，退出即关闭；观测地址不改变连接与历史身份，默认历史和临时连接规则见下文。
+原生 SDK 依赖和锁文件按客户端身份复用到独立配置目录；冷启动可能初始化依赖，后续会话复用已有材料。不会复制旧会话的连接配置或个人规则。
+
+请求报告直接读取 API usage；cached_tokens 缺失为 null（未知），不从服务端全局命中率推断单次请求缓存。
+first_content_seconds 是首个非空文本、reasoning 或工具调用片段的延迟，不是精确 token 时刻。
+API 与工具耗时分别累计，可能重叠，不能相加当作任务墙钟时间；无法分离的网络、排队和 prefill 不伪造细分。
+latest_input_tokens/context_fraction 仅在 API usage 与模型窗口均已知时可用，不是实时逐 token 测量。
+
+原生自动压缩与 prune 保留；插件为摘要补充目标、约束、证据、决定及未完成操作的交接要求。
+交互输入 /handoff 请求只做交接摘要，保留在原生会话历史；不会自动执行后续任务。
+摘要仍由模型生成，需要核对事实；不承诺无限上下文或完全不遗忘。
+observer_ready=false、malformed_records 或未完成流表示观测缺失，不能将缺失当作零耗时/零调用。
+新增诊断元数据不保存提示词、回答正文、工具参数或结果；已有 terminal.log 和原生历史仍可能包含任务内容。
+记录仅保存在私有状态，权限受当前账户控制，不上传、导出或提交 Git。
+
+显式执行 `client workflow` 会调用真实模型和本地工具，在全新的 --output 目录中创建隔离项目与历史：
+
+```bash
+./local-ai client workflow --endpoint http://GPU001:18000/v1 --client-dir /raid/local-ai/clients/amd64 --case edit-test --output /home/alice/workflow-edit
+./local-ai client workflow --endpoint http://GPU001:18000/v1 --case diagnose --output /home/alice/workflow-diagnose
+./local-ai client workflow --endpoint http://GPU001:18000/v1 --case resume --output /home/alice/workflow-resume
+```
+
+--endpoint 可取安装默认值，--model 取已配置模型或配方默认；--client-dir 按本机架构取默认。
+--case 必填，可选 edit-test、diagnose、resume；--output 必填且不得已存在，避免覆盖数据。
+--timeout 默认 90 秒，为每轮批处理期限，须大于 0 且不超过 3600；API 就绪检查另计。
+检查修复后测试通过且测试未被修改、诊断 JSON 正确、同一会话恢复后文件仅追加一次，并要求观察到工具调用。
+result.json 保存正确性与逐轮墙钟耗时，完整事件和 stderr 保留在输出目录；成功退出 0，失败 1，中断 130。
+只是一组小型验收，不代表复杂任务质量或生产 SLA。比较版本时固定模型、配方、负载并重复测试，分别保留输出目录。
+
+客户端安装默认应用个人工作指令；路径、模板组合和检查方法见[持久工作指令配置](../templates/opencode/agent-instructions.md)。聊天启动本身不改个人文件。
+
+全局 `./local-ai --version` 输出项目版本后退出；与 `client install --version` 的客户端版本选择参数不同。
 
 ## 运行维护与排障
 
@@ -566,11 +562,6 @@ docker rm local-ai-a
 本项目没有自动负载均衡、用户配额、开机自启、跨主机 TP 或自动 GPU 调度；启动前确认设备可用并取得使用权；项目不依赖集群调度系统。
 B300 与 GB300 的实际验收范围见[验证记录](validation.md)，不能用 CPU 测试代替硬件验证。
 
-
----
-
-[English version](en/commands.md)
-
 ## 托管命令任务（v2.0.0）
 
 v2.0.0 包含 client job；[最短示例与限制](execution.md)。在执行命令的 BCM 本机运行，不调用模型；默认私有用户状态根 ~/.local/state/local-ai，所有子命令可用 --state-dir 指定，实际写入其 execution/。JSON 输出；请求处理成功退出 0、校验/执行入口错误 1、参数错误 2。查询得到 failed/cancelled 等任务状态仍为退出 0；命令结果看 state/terminal/exit_code。
@@ -591,7 +582,6 @@ v2.0.0 包含 client job；[最短示例与限制](execution.md)。在执行命�
 
 聊天工具名 local_ai_task，使用 start/list/status/output/pause/resume/stop/remove/pause_session/resume_session/stop_session。start 的 argv 为参数数组，没有隐式 Shell，request_id 必填；cwd 默认项目、timeout 同上。job_id 用于单任务动作；offset/limit 同 CLI。身份由客户端提供，拒绝跨会话/项目。启动仍调用原生 Bash 权限，外部目录需要原生授权。配置/状态恢复不自动重放命令。
 
-
 ## 批处理、历史迁移与 doctor（v2.0.0）
 
 [最短示例与迁移步骤](automation.md)。
@@ -611,7 +601,6 @@ v2.0.0 包含 client job；[最短示例与限制](execution.md)。在执行命�
 | client doctor | --state-dir 私有状态根、--client-dir 已安装资产、--endpoint/--model 默认配置；--check-endpoint 显式联网；--limit 默认 20、范围 1..1000 |
 
 管理结果为 JSON：退出 0 表示已处理，健康/成功看 issues/state；校验/启动错误 1，参数错误 2。任务失败并不使查询退出非零。local_ai_task 还接受 input/data、interactive、adapter/host/remote_project/image/submit_args，start 和 input 的 request_id 是稳定键。adopt 仅提供显式 CLI。SSH/Slurm/容器控制均需确认实际后端状态，见[限制](execution.md)。
-
 
 ## 从客户端查看推理压力
 
@@ -646,4 +635,8 @@ local_ai_task 同样支持 recover，仍需原生控制权限；不解除暂停�
 
 chat run 支持提示词前后放选项，如 chat run --format json "任务"；未知参数、多余位置提示词仍拒绝，-- 可分隔以减号开头的提示词。个人规则安装在修改结果中报告 legacy_copies_removed；只迁移管理区块和代码示例以外、能精确匹配所选模板的副本，并生成完整私有备份。
 
-v2.1.3 提供 `document setup-pdf`：为当前用户准备可选 pypdf 文字后端，复用已有可用环境，默认在线 pip 安装到私有虚拟环境。`--wheel-dir DIR` 改用本机 wheel 目录并禁止包索引访问。结果 JSON 在 stdout，进度 stderr、日志在用户状态根 document-tools/install.log；失败退出 1。document doctor 增加 pdf_text_ready/pdf_render_ready/pdf_text_backend，读取不自动安装。用法及扫描件边界见[PDF 备用后端](documents.md#v213pdf-文字备用后端)。
+v2.1.3 提供 `document setup-pdf`：为当前用户准备可选 pypdf 文字后端，复用已有可用环境，默认在线 pip 安装到私有虚拟环境。`--wheel-dir DIR` 改用本机 wheel 目录并禁止包索引访问。结果 JSON 在 stdout，进度 stderr、日志在用户状态根 document-tools/install.log；失败退出 1。document doctor 增加 pdf_text_ready/pdf_render_ready/pdf_text_backend，读取不自动安装。用法及扫描件边界见[PDF 备用后端](documents.md#pdf-文字备用后端)。
+
+---
+
+[English version](en/commands.md)

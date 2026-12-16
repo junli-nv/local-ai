@@ -1,6 +1,6 @@
 # Managed commands, follow-ups and pause/stop
 
-v2.0.0 includes automatic Bash backgrounding, completion messages, PTY input and SSH/Slurm/container adapters. Update the program, then exit/resume chat to load plugins. No model-server restart is required. The reference client remains OpenCode 1.19.5.
+Supports automatic Bash backgrounding, completion messages, PTY input and SSH/Slurm/container adapters. Update the program, then exit/resume chat to load plugins without restarting inference. Fresh online installs default to OpenCode 1.19.6; see [updates](update.md#upgrade-opencode) to upgrade an existing client.
 
 ## Start here
 
@@ -33,7 +33,7 @@ Use the exact ses_ ID from job list; CLI tasks default to session=cli. pause-ses
 
 When the user requests an automatic follow-up, tasks whose complete terminal output has already been returned to the model through local_ai_task only show a completion/warning toast when chat is idle. No message is inserted and the model is not awakened to repeat that results were read or already reported. Status-only and partial reads still trigger stable-ID automatic processing, allowing the assistant to inspect output, consolidate results and continue authorized work. Contiguous read cursors persist in private task state across restarts. For older jobs, actual tool outputs in the latest 100 native messages are checked; uncertain cases retain automatic processing. CLI inspection does not consume chat notices.
 
-Notices add no authorization. Busy, paused or held sessions defer delivery. --no-task-notifications disables notices for this invocation. Exiting/aborting chat does not stop tasks; resume and send a message to resume checking. No notification daemon runs outside chat. Restart/resume after updating the program; the original v2.1.2 tag does not include this change.
+Notices add no authorization. Busy, paused or held sessions defer delivery. --no-task-notifications disables notices for this invocation. Exiting/aborting chat does not stop tasks; resume and send a message to resume checking. No notification daemon runs outside chat. Restart/resume after updating the program to load plugins.
 
 Local workers and adapter controllers use private code copies and survive chat exit/program updates. Reboot does not automatically restore or replay commands. Uncertain states are not completion. orphaned means a lost worker with possibly live processes; lost means incomplete final results. Inspect identity before acting. Deliberately detached descendants may escape local group control. This is not an OS sandbox.
 

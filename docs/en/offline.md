@@ -1,12 +1,12 @@
 # Export, transfer and offline installation
 
-Replacing the GPU server while retaining BCM requires no database copy. Since v1.4.2, user-local history is shared across saved and ad-hoc endpoints; [associate missing legacy records once](commands.md#replace-a-server-and-retain-sessions). Moving private history between BCM clients remains outside public offline export.
+Replacing the GPU server while retaining BCM requires no database copy. User-local history is shared across saved and ad-hoc endpoints; [associate missing legacy records once](commands.md#replace-a-server-and-retain-sessions). Moving private history between BCM clients remains outside public offline export.
 
 In an air-gapped environment, use `npm_config_offline=true ./local-ai chat` when launching; add `--endpoint http://GPU001:18000/v1` if no default address is saved. `install --offline` controls installation only; it does not persist npm offline mode for subsequent OpenCode launches. This environment variable prevents native dependency initialization from waiting on the external npm registry; the model API remains accessible over the internal network. For a one-time setup that removes the need to type the prefix, see [persistent npm offline mode](#persistent-npm-offline-mode). The local observer imports built-in runtime modules only; tools, resume and compaction were validated with this offline flag.
 
 Client exports include the version-matched `@opencode-ai/plugin` SDK and its locked transitive dependencies. If they are missing on the first export, use a connected preparation host with npm. Once prepared, the assets can be exported offline. Complete archives checksum the SDK files, and the target uses the bundled dependencies on its first chat without requiring npm. User runtime caches, diagnostics and workflow results stay on the original machine.
 
-v2.0.0 complete exports carry templates/, not personal AGENTS.md. Target client installation applies general rules offline by default; --instructions bcm and --instructions-language en are available. Add --instructions none when only packaging public clients on preparation hosts. Transfer private user rules separately and securely; content outside the managed template block is retained. See [persistent instruction setup](../../templates/opencode/en/agent-instructions.md).
+Complete exports carry templates/, not personal AGENTS.md. Target client installation applies general rules offline by default; --instructions bcm and --instructions-language en are available. Add --instructions none when only packaging public clients on preparation hosts. Transfer private user rules separately and securely; content outside the managed template block is retained. See [persistent instruction setup](../../templates/opencode/en/agent-instructions.md).
 
 This guide is the single complete migration procedure, separate from normal online deployment. Scenario 1 exports images/models on the old GPU host and client assets on the old BCM host, then imports each on its target. Scenario 2 prepares both roles on an online host. Offline import means checksum verification, extraction and install --offline; there is no separate top-level import command.
 
@@ -150,7 +150,7 @@ target profile as needed. The preparation host needs Python 3.10+, tar, sha256su
 1.49+ and access to GitHub, the registry and public Hugging Face models. It needs no
 GPU, NVIDIA driver, CDI, ARM emulation or QEMU.
 
-v2.0.0 includes prepare. Download the complete tagged source; the unpacked directory
+Download the complete tagged source; the unpacked directory
 remains the installation root:
 
 ```bash
@@ -292,7 +292,7 @@ Compilation caches and warmup records are excluded with instance state. After ta
 
 Source containing the benchmark feature can run the [local performance benchmark](commands.md#local-performance-benchmark)
 against a ready instance on the offline target GPU without internet or extra dependencies. Benchmark JSON files are excluded
-with instance state; measure again on the target. v2.0.0 includes this command.
+with instance state; measure again on the target.
 
 ## Optional document converters
 
@@ -312,16 +312,11 @@ Success: an actual `LOCAL_AI_OK` response and exit code 0. The user reported com
 
 See [deployment](deployment.md), [commands](commands.md) and [validation](validation.md).
 
-## Managed execution files in v2.0.0
+## Managed execution and private state
 
 execution.py and execution.mjs ship in source, wheels and program updates. Offline clients load the SDK from the archive. For older offline packages without the SDK, use the updated program on a connected preparation host to export the client again. Validate with an empty user cache and `npm_config_offline=true` in an interactive chat. A long Bash command should return a managed task ID and show completion in a toast. Explicitly request a completion report to verify follow-up in chat. Private state/execution commands, output, jobs and pause gates stay out of public exports. See [managed execution](execution.md).
 
 
-## v2.0.0 client state and delivery
+result.log and recovery/controller metadata are private execution state, excluded from public exports and history ZIPs. Cached terminal reads do not require networking, but this does not establish strict air-gap installation or all-backend acceptance. Source must also carry scripts/check-recovery.py for explicitly authorized live SSH acceptance.
 
-The source bundle includes batch.py, portability.py, diagnostics.py, adapters.py and execution.mjs; no new base Python packages or standalone Node are required. SSH/Slurm/container tools are only needed for the selected backend. Public offline exports exclude histories, execution state and credentials. Private [history migration](automation.md) is a separate explicit archive containing unredacted conversations. Update program code on each host separately; preserve running inference, and restart chat to load new plugins. Batch output defaults to text; add --format json for old event consumers.
-
-
-v2.0.1 result.log and recovery/controller metadata are private execution state, excluded from public exports and history ZIPs. Cached terminal reads do not require networking, but this does not establish strict air-gap installation or all-backend acceptance. Source must also carry scripts/check-recovery.py for explicitly authorized live SSH acceptance.
-
-On v2.1.3, `document setup-pdf --wheel-dir /home/alice/pdf-wheels` prepares the optional PDF text backend from pypdf/dependency wheels compatible with the target Python, without system pip or sudo. Private document-tools environments are excluded from exports/history migration and must be prepared per target user. Page rendering still requires Poppler on the target. See [document reading](documents.md#v213-optional-pdf-text-backend).
+`document setup-pdf --wheel-dir /home/alice/pdf-wheels` prepares the optional PDF text backend from pypdf/dependency wheels compatible with the target Python, without system pip or sudo. Private document-tools environments are excluded from exports/history migration and must be prepared per target user. Page rendering still requires Poppler on the target. See [document reading](documents.md#optional-pdf-text-backend).

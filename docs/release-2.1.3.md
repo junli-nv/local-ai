@@ -14,4 +14,4 @@ PDF 优先使用 Poppler，缺少文字工具时可使用独立环境中的可�
 
 没有 PDF 文字后端时，可由助手运行 `./local-ai document setup-pdf` 后重试读取；离线机需先准备 wheel。独立文档工具环境不随公共导出或历史迁移携带。保留原有标签。
 
-[执行与通知](execution.md) · [PDF 备用后端](documents.md#v213pdf-文字备用后端) · [验证记录](validation.md) · [English](en/release-2.1.3.md)
+[执行与通知](execution.md) · [PDF 备用后端](documents.md#pdf-文字备用后端) · [验证记录](validation.md) · [English](en/release-2.1.3.md)

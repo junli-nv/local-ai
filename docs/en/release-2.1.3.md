@@ -14,4 +14,4 @@ After updating the BCM program, exit/resume chat; no model-service restart is ne
 
 If no PDF text backend is available, the assistant can run `./local-ai document setup-pdf` and retry. Offline targets need prepared wheels. Private document-tool environments are excluded from public exports and history migration. Existing tags are preserved.
 
-[Execution and notices](execution.md) · [PDF fallback](documents.md#v213-optional-pdf-text-backend) · [Validation](validation.md) · [中文](../release-2.1.3.md)
+[Execution and notices](execution.md) · [PDF fallback](documents.md#optional-pdf-text-backend) · [Validation](validation.md) · [中文](../release-2.1.3.md)

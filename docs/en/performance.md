@@ -1,12 +1,14 @@
 # Inference optimization and engine exploration
 
-v1.4.0 adds client phase diagnostics and small workflow acceptance. See [metrics](commands.md#task-diagnostics-and-workflow-acceptance-v140) and [validation](validation.md); initialization, tools and user waits are not pure inference latency.
+The DSpark/SGLang comparisons below preserve experiments on the original DeepSeek-V4.1-Flash with their recorded images and workloads. They do not establish Flash 1214 performance; use the catalog and [validation record](validation.md) for current configuration and new-model acceptance.
+
+Client phase diagnostics and small workflow acceptance are available. See [metrics](commands.md#task-diagnostics-and-workflow-acceptance) and [validation](validation.md); initialization, tools and user waits are not pure inference latency.
 
 This records the 2026-11-01 reasoning, parameter choices, failed approaches and follow-up work for developers. Operational commands belong in [deployment](deployment.md#single-user-dspark-and-explicit-warmup); measurements, versions and acceptance limits belong in [validation](validation.md). SGLang remains an experiment, outside installation and instance management.
 
 ## Identify the slow phase
 
-The v1.3.4 GB200 TP4 candidate and Rubin TP2 framework have no performance results.
+The GB200 TP4 candidate and Rubin TP2 framework have no performance results.
 Rubin's 288GB/GPU informs capacity assessment; TP2 with CPU Engram offload is not a validated
 speed optimization. Measure CPU/NVLink-C2C, NUMA, KV and kernel costs separately; see the
 [dedicated guide](gb200-rubin.md) for candidates and blockers.
@@ -17,8 +19,7 @@ Earlier work changed TP8/eager/CPU Engram into a combined GPU Engram/CUDA Graph 
 
 ## Built-in lightweight benchmark metrics
 
-v1.4.0 provides `server benchmark --name a`.
-It contacts the local API on the GPU server and measures fixed-length synthetic requests after a small same-shape warmup.
+`server benchmark --name a` contacts the local API on the GPU server and measures fixed-length synthetic requests after a small same-shape warmup.
 See the [manual](commands.md#local-performance-benchmark) for operation, defaults and JSON fields.
 First nonempty text chunks approximate TTFT and output counts include special/reasoning tokens. Per-request rates use complete request time, not pure decode time.
 Aggregate throughput divides by summed measured-round wall time, excluding warmup, tokenization and checks between rounds, while including local HTTP and server queueing/prefill.
@@ -30,7 +31,7 @@ Only mock-API logic has been validated; real GPU measurements and profile compar
 
 Independent `rtx6000d-tp8` uses CPU Engram, eager, 32K, one sequence and text input. It does not enable the B300 DSpark/CUDA graph optimizations below. See [RTX 6000D](rtx6000d.md) for smoke tests, single-request latency and unvalidated work; these do not establish throughput differences or a performance ranking against B200/B300.
 
-## What changed for vLLM DSpark
+## vLLM DSpark settings for original Flash
 
 The separate b300-tp4-dspark recipe lives in [profiles.json](../../src/local_ai/profiles.json). It retains the model revision, image, TP4, GPU Engram, FP8 KV, 131072 context, four active sequences and 8192 batched tokens.
 
@@ -112,5 +113,7 @@ Hot toggling, larger active contexts, disk persistence and restart reuse need se
 - For new SGLang versions, recheck flags, graphs, EP/TP, KV format and DeepSeek parsers. Validate an independent adapter and offline artifacts before adding an engine abstraction; do not pass vLLM arguments through unchanged.
 - Change draft length, graphs, sequence count or reasoning budget as explicit independent factors. Retain the old configuration and measured rollback point. Follow deployment instructions to rebuild as b300-tp4; never implicitly stop production.
 - This work also reproduced TIME_WAIT being mistaken for a live port conflict after HTTP shutdown. Preflight now uses SO_REUSEADDR while still rejecting active listeners. The real TCP regression is in [test_listen.py](../../tests/test_listen.py); do not bypass port protection to pass tests.
+
+---
 
 [中文（默认）](../performance.md)

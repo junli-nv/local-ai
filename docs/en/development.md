@@ -1,7 +1,5 @@
 # Development workflow
 
-> **v3.0.0** Original Flash remains the default. Append -1214 to any runnable profile. Rubin remains planning only. Use the exact served name from the plan with chat --model. Keep old weights and the original endpoint settings for rollback. Eight inventory plans and ten OpenCode 1.19.6 mock checks passed. 2026-12-14: Flash 1214 on four B300 GPUs with vLLM 0.32.0 and OpenCode 1.19.6 passed edit-test, diagnose and resume. The streaming API returned two tool calls in one turn and accepted both results. Other profiles, strict network isolation and cross-version history restore remain unverified.
-
 ## Synchronize the remote baseline before every change
 
 Before starting code, test or documentation changes, identify the actual Git checkout, branch, commit and working-tree state, then fetch current origin code and tags. Local tags or an installed program version do not establish the latest remote version. Record the baseline commit; recheck when resuming long work or collaborating across people or machines.
@@ -35,7 +33,7 @@ Keep language navigation immediately below the README titles. Use the README for
 4. After commit and successful CI, build source/wheel artifacts from that exact commit. Inspect packaged documentation and observer.mjs, not just the checkout. Verify tag targets, Release assets and SHA256SUMS; download assets and check hashes.
 5. Match installed documentation to the release commit. Only when the user explicitly requests revising an existing release, record old/new commits, revalidate and synchronize tag, source assets, checksums and notes. Retagging requires authorization and concurrency protection against the old tag object; never replace it silently.
 
-## v1.4.0 client regression entry points
+## Client regression entry points
 
 Beyond unittest/Ruff, run scripts/check-client.py, check-reasoning.py, check-instructions.py and check-observer.py
 with --client-dir DIR for diagnostics/supervision/context changes. The observer mock validates native tools, resume,
@@ -44,8 +42,6 @@ keeping private outputs out of Git. Preserve unknown values, incomplete streams/
 and version-isolation coverage. Include observer.mjs in source, wheels and program updates without requiring standalone Node.js.
 
 Additional decision (2026-11-17): keep general/BCM templates and setup guidance together in templates/opencode/, with English under en/. Since v1.4.3, client installation applies general rules by default; standalone updates/exports still only carry templates. client.prepare resolves personal rules before config isolation and explicitly loads them; personal files stay outside Git and bundles. See [persistent instruction setup](../../templates/opencode/en/agent-instructions.md). The general template follows direct user requests without imposing a default response language; user attribution requires original-message evidence, with summaries or indirect records identified as such. Long-task guidance calls for updates on stages/status changes, reasonably segmented waits, combined repetitive information and log files for large outputs, without fixed timing, line counts or a timer guarantee. Exit and restart OpenCode after installation applies or you edit personal rules.
-
-[中文（默认）](../development.md)
 
 ## Developer handoff: decisions and working order
 
@@ -86,6 +82,8 @@ and SSH operations are separate paths.
 
 Chinese is primary; maintain English separately and synchronize both entry paths.
 
+Organize current guides by task: README retains the complete first-deployment path and pinned defaults; deployment owns CDI recovery and model switching, updates owns native-client upgrades, and command diagnostics follow ordinary usage. Fresh online OpenCode installs pin 1.19.6; existing installs reuse their release and program updates do not switch models. Remove obsolete release notices from current instructions while retaining versioned release notes, dated evidence and necessary migration steps. Historical results do not establish current-version acceptance.
+
 ### Agreed decisions
 
 | Feedback | Behavior to preserve |
@@ -104,22 +102,20 @@ Chinese is primary; maintain English separately and synchronize both entry paths
 | Models/revisions change | Configure recipe identities, directories, names, engine/client capabilities and separate locks; do not inherit hardware acceptance or DeepSeek-specific settings |
 | Directory installation and migration | The unpacked directory is the root, with ordinary src/. install prepares assets in place; export writes a complete dist/ bundle excluding dist/, instance state, histories and credentials. Reinstall/reconfigure after moving |
 | One BCM, multiple model services | Initial endpoint is optional; config saves defaults and chat --endpoint/--model override one invocation. User-private history is independent of server and installation paths, including ad-hoc routes. Preserve session project directories. Inspect legacy records with client history list and associate once if needed, without database copies, nonempty-history merging, model guessing or endpoint fallback |
-| Source-script delivery | Synchronize remote main and tags first. The user requested the v2.0.0 managed execution, portability and batch tag, preserving prior tags. Future tags still require explicit requests and a CI-passed commit; no automatic Release |
+| Source-script delivery | Synchronize remote main and tags first. Tags require explicit requests and a CI-passed commit; preserve prior tags and do not create a Release automatically |
 | Single-user speed and first-use compilation spikes | Keep the baseline unchanged; opt into DSpark and explicit bounded warmup. Separate API READY from WARMUP COMPLETE, persist compiler caches per recipe, invalidate completion on restart, and report actual coverage and concurrency tradeoffs |
 | Around 400 ms TTFT seems high | Record method, input size, cache/load and timing first. Separate compilation, generation delay and reasoning content; avoid one-number conclusions |
 
 Use the [manual](commands.md) and [deployment guide](deployment.md) for operations;
 this section records design reasons.
 
-### Current backlog state (2026-11-19)
+### Implemented capabilities and backlog limits
 
 - v2.0.0 includes updater activity checks, explicit program-only continuation and standalone rollback; history backups remain separate.
 - Implemented: automatic interactive Bash backgrounding, owned task/session control, PTY/input/adoption, automatic completion messages, SSH/Slurm/container adapters, private history backup/restore/select and combined doctor.
 - Batch defaults to text, with explicit --format json compatibility. Files/stdin provide one prompt source. Keep these contracts in both languages and real source archives.
 - Actual-model controls, notifications and relocated-history continuation passed on BCM/HGX260. Native mock checks cover API/TUI timing and permission preservation; real CPU SSH/Docker/Slurm controls were verified. This is functional coverage, not a latency SLA or GPU performance acceptance.
 - KV offloading and tar extraction remain low priority. Remote PTY, reboot replay and arbitrary TUI reattachment are not implemented.
-- The user requested major tag v2.0.0. Fetch before edits and again before publication; tag the exact CI-passed commit, preserve old tags, and do not create a Release automatically.
-
 
 ### Low-priority backlog: KV cache offloading
 
@@ -218,7 +214,6 @@ pyproject.toml configures Python packaging and developer tools; ordinary source-
 | tool.ruff | Python 3.10 target, 100-character lines and lint rules |
 
 The root Bash launcher adds src to PYTHONPATH and calls the same entry point. Model/GPU engine presets live in profiles.json/profiles.py. See the [command manual](commands.md).
-
 
 ## Documentation delivery requirements
 
@@ -383,16 +378,13 @@ original backup when downgrading across incompatible database migrations.
 
 ## Delivery and version labels
 
-Historical v1.4.4 work requested a new tag for general-template updates, prompt-source documentation and the message-response baseline probe. The development baseline is 97a8e25 and the latest existing remote tag is v1.4.3; preserve prior versions. Offline tar extraction optimization remains a low-priority follow-up.
-
-
-The user requested committing, pushing and adding the v1.4.1 annotated tag; this does not automatically create a GitHub Release. Retain the v1.4.0 and historical v1.3.7 tags and acceptance records. The v1.4.0 GitHub Release was withdrawn at the user's earlier request; withdrawn version tags are not reused. Development continues on main/exact commits, with support limited by the validation record. Tests and CI are basic requirements; future tags require an explicit user request and do not automatically create GitHub Releases.
+Use versioned release notes and the [validation record](validation.md) for historical releases. Preserve identities of released and withdrawn versions without reusing version numbers. New tags require explicit user requests and do not automatically create GitHub Releases.
 
 For routine delivery, review implementation and all documentation, validate appropriately, commit/push, and verify the remote commit/CI. For an explicitly requested version, assess installation paths, documentation consistency, compatibility and known issues. Align versions/evidence and create an annotated tag on the exact successful CI commit. Exact commits remain available for reproduction and rollback.
 
 ## Program updater maintenance
 
-The standalone scripts/update.py must use only Python 3.10+ standard library and must not import target installation modules, execute install/Docker/client commands, or read/hash model shards. Keep its program-path allowlist separate from resources and custom catalogs. Preserve settings permissions/defaults, retire stale bundle receipts, keep backup format compatibility, and test source-only offline updates, malformed archives, rollback, partial failure and unchanged resource inodes. The helper remains in scripts/ when a target tag predates it, so existing source export includes it. Program upgrades do not automatically move tags. An explicitly requested retag must record the old target and newly validated commit; the earlier v1.2.0 retag included the updater at the user's request. Full operations live only in the [update guide](update.md).
+The standalone scripts/update.py must use only Python 3.10+ standard library and must not import target installation modules, execute install/Docker/client commands, or read/hash model shards. Keep its program-path allowlist separate from resources and custom catalogs. Preserve settings permissions/defaults, retire stale bundle receipts, keep backup format compatibility, and test source-only offline updates, malformed archives, rollback, partial failure and unchanged resource inodes. The helper remains in scripts/ when a target tag predates it, so existing source export includes it. Program upgrades do not automatically move tags. An explicitly requested retag must record the old target and newly validated commit. Full operations live only in the [update guide](update.md).
 
 ## Directory installation implementation
 
@@ -408,19 +400,17 @@ execution.py uses only Python stdlib; execution.mjs reuses the existing native S
 
 Beyond full tests/Ruff, run check-steering.py in default and --managed modes, plus check-execution.py controls/denied. Preserve the synchronous baseline and native permissions. Cover stable keys, replay prevention, process identity, failed startup checkpoints, pause gates, confirmed stop, worker loss, output truncation and terminal exit. Client-contract CI retains private fixture evidence.
 
-Real-model control/notifications/history relocation and real SSH/Slurm/container cancellation are recorded in v2.0.0 validation; strict airgap remains unverified. Mock API results alone do not establish live behavior. Synchronize [usage](execution.md), commands, architecture, offline and validation in both languages, explicitly distinguishing v2.1.3 from old tagged downloads.
-
+Real-model control/notifications/history relocation and real SSH/Slurm/container cancellation are recorded in v2.0.0 validation; strict airgap remains unverified. Mock API results alone do not establish live behavior. Synchronize [usage](execution.md), commands, architecture, offline and validation in both languages, distinguishing current behavior from legacy migration requirements.
 
 v2.0.0 maintenance: retain each adapters.py controller copy with its task. Ship batch/portability modules in source and wheels. Recheck enhanced, policy and authorized live-model acceptance, including stable notice IDs, relocated project use, input idempotency and backend identity. Never upload private archives to CI or public packages.
 
-
 ### Post-v2.0.0 follow-up
 
-Implemented in v2.0.1: exact unmarked-template migration with backups, chat argument intermixing, explicit verified adapter recovery and bounded terminal output caches. Create v2.0.1 as requested and preserve v2.0.0. The backlog below is recorded, not implemented in this delivery. Actual SSH recovery on HGX260 and injected transport failure passed; this is not physical network-isolation or cross-version database migration acceptance. Those, long-duration stress and remote PTYs remain separate follow-ups.
+Implemented in v2.0.1: exact unmarked-template migration with backups, chat argument intermixing, explicit verified adapter recovery and bounded terminal output caches. Actual SSH recovery on HGX260 and injected transport failure passed; this is not physical network-isolation or cross-version database migration acceptance. Those, long-duration stress and remote PTYs remain separate follow-ups.
 
 ## Deferred backlog (2026-11-19)
 
-The user considers these non-urgent. Record them for later work; none blocks v2.0.1.
+These items still need separate implementation or acceptance; existing basic features do not establish support.
 
 | Item | Future acceptance |
 |---|---|
@@ -433,8 +423,10 @@ The user considers these non-urgent. Record them for later work; none blocks v2.
 | KV cache offloading | Low priority: measure actual long-session benefits and pinned-engine compatibility before considering an optional startup setting |
 | tar extraction time | Low priority: retain tar and measure verification, extraction and import separately before optimizing |
 
-This delivery packages verified fixes as v2.0.1, pushes a new tag and updates BCM. Preserve old tags; do not create a GitHub Release automatically. See [release notes](release-2.0.1.md).
-
 ## v2.1.3: completion deduplication and BCM PDFs (2026-11-23)
 
-Retain automatic continuation. Once complete task output reaches the model, only show a completion/warning toast; never insert an event that prompts a redundant reply. Persist contiguous read cursors per private task; inspect the latest 100 real tool messages for older state. The BCM template prioritizes /cm/shared/docs while excluding /cm/images. Poppler remains the PDF default; optional pypdf runs as an external text backend in a separate environment, keeping the application stdlib-only. Explicit document setup-pdf prepares a private user venv, with --wheel-dir for offline installation. Reading/doctor never installs or accesses package indexes. Without a renderer, auto warns that it returns text only; this does not validate scans or diagrams. Setup logs use private document-tools/install.log, progress stderr and result JSON stdout. These development changes are absent from the original v2.1.2 tag; this release is explicitly requested, with a new tag and GitHub Release while preserving older tags.
+Retain automatic continuation. Once complete task output reaches the model, only show a completion/warning toast; never insert an event that prompts a redundant reply. Persist contiguous read cursors per private task; inspect the latest 100 real tool messages for older state. The BCM template prioritizes /cm/shared/docs; node-boot investigations inspect only the associated /cm/images image without scanning all images. Poppler remains the PDF default; optional pypdf runs as an external text backend in a separate environment, keeping the application stdlib-only. Explicit document setup-pdf prepares a private user venv, with --wheel-dir for offline installation. Reading/doctor never installs or accesses package indexes. Without a renderer, auto warns that it returns text only; this does not validate scans or diagrams. Setup logs use private document-tools/install.log, progress stderr and result JSON stdout. See the corresponding release notes for historical version differences.
+
+---
+
+[中文（默认）](../development.md)

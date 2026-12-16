@@ -2,15 +2,9 @@
 
 [中文](README.md)
 
-> Flash 1214 adds eight deployment profiles. Fresh online client installs use OpenCode 1.19.6. Existing installs keep their version unless you specify `--client-version 1.19.6` during installation.
-
-For Flash 1214 select `--profile b300-tp4-1214` on the B300 server and `--model DeepSeek-V4.1-Flash-1214` on the client. Existing installations retain their saved defaults.
-
 **local-ai is an AI work assistant for local clusters, helping users perform system administration, software development and everyday file tasks through natural language.**
 
 It connects a locally hosted model with tools in the terminal. Users describe a task; the assistant examines project files and actual command results, then uses tools within the scope of the user’s authorization. The project uses vLLM for inference and OpenCode for interaction and tool execution, bringing installation, connectivity, configuration and offline delivery into a reusable workflow.
-
-[Managed execution](docs/en/execution.md) supports follow-ups, pause/resume/stop, PTY input and adopting owned groups. [Batch and migration](docs/en/automation.md) provides short examples: ./local-ai chat run "Task", ./local-ai chat run --prompt-file task.txt, or ./collect.sh | ./local-ai chat run --prompt-file -. Restart chat after updating to load the new plugins. v2.1.4 deduplicates completion notices: fully read results only produce a toast; unread results still resume work automatically. The original v2.1.2 tag does not include this fix.
 
 ## What it helps with
 
@@ -33,11 +27,19 @@ Inference and task execution run separately. The client needs no GPU, and client
 
 The managed server currently uses the NVIDIA toolchain. See the profile table below and [validation](docs/en/validation.md) for hardware acceptance scope. The client connects through a compatible model API; other backends still require model and tool-calling compatibility checks. The project currently provides no multi-tenant gateway or user quotas and is intended to operate within existing account permissions and network management.
 
-## Installation and usage
+## Versions and defaults
 
 The current version is v3.0.0. Examples download complete source from this tag; ./local-ai --version should report 3.0.0. See the [release notes](docs/en/release-3.0.0.md) and [validation record](docs/en/validation.md) for changes and acceptance coverage.
 
-## Example conventions and documentation
+| Item | Current behavior |
+|---|---|
+| OpenCode | Fresh online installs default to **1.19.6**; existing installs reuse their version; automatic updates are disabled |
+| Default model | **DeepSeek-V4.1-Flash**, with a fixed recipe revision and image digest |
+| Flash 1214 | Explicitly select a profile such as `b300-tp4-1214` and use its served model name `DeepSeek-V4.1-Flash-1214` on the client |
+
+Defaults remain pinned rather than following upstream automatically. Updating local-ai, upgrading an existing OpenCode installation and switching models are separate operations; see [updates](#update-an-existing-installation). Flash 1214 has four-B300 workflow acceptance; see [release notes](docs/en/release-3.0.0.md) and [validation](docs/en/validation.md) for each profile's scope.
+
+## Installation conventions
 
 | Object | Meaning |
 |---|---|
@@ -49,22 +51,6 @@ The current version is v3.0.0. Examples download complete source from this tag; 
 | http://GPU001:18000/v1 | Model address; substitute a reachable hostname/IP |
 
 Use appropriate sudo/Docker permissions; root may omit sudo. Data defaults follow the launcher directory. These examples set neither LOCAL_AI_DATA_DIR nor --data-dir.
-
-| Document | Purpose |
-|---|---|
-| This page | First online installation, startup, chat, configuration and migration links |
-| [Deployment](docs/en/deployment.md) | CDI, storage recovery, instance replacement, DSpark/warmup and multiple instances |
-| [Command manual](docs/en/commands.md) | Options, defaults, exit codes, session resume and client versions |
-| [Persistent instructions](templates/opencode/en/agent-instructions.md) | Automatic general/BCM templates, personal-rule backups, managed blocks, loading checks and prompt references |
-| [Offline deployment](docs/en/offline.md) | Existing-installation migration or online preparation |
-| [Architecture](docs/en/architecture.md), [development](docs/en/development.md) | Design, extension and contributor handoff |
-| [Messages during execution](docs/en/client-steering.md), [managed tasks](docs/en/execution.md) | Synchronous baseline and v2 managed tasks, follow-ups and pause/stop |
-
-The [optimization and engine exploration record](docs/en/performance.md) preserves DSpark parameter choices, first-use compilation work, SGLang experiments and future comparison methods.
-
-Document tools support lightweight web text, local video subtitles and optional FFmpeg frame sampling without new base-client dependencies. See [web and video](docs/en/documents.md#web-pages-and-local-video-v137), including BMC/Redfish limits.
-
-Read PDF, images, Word, Excel and PowerPoint by naming their directory during chat. See setup and optional client-side converters in the [document guide](docs/en/documents.md).
 
 ## Prerequisites
 
@@ -120,47 +106,9 @@ The Docker client must connect to the local daemon. Complete CDI setup below bef
 
 ### Configure GPU CDI definitions before first deployment
 
-**Run on GPU001.** Working nvidia-smi output is not sufficient: verify CDI definitions too. nvidia-ctk cdi list must include a nvidia.com/gpu=GPU-... UUID alias for every selected GPU. Skip regeneration when those aliases already exist.
+On GPU001, compare `nvidia-ctk cdi list` with `nvidia-smi --query-gpu=index,uuid --format=csv,noheader`. Each selected GPU 0–3 must have a `nvidia.com/gpu=GPU-...` UUID alias, without duplicate or conflicting definitions.
 
-Interpret the systemctl status output above first: Toolkit 1.18 introduced automatic refresh. The .path unit should normally be enabled and active (waiting). The .service unit is a one-shot task; inactive (dead) after completion is normal when its latest execution reports status=0/SUCCESS. The status command may return nonzero for inactive or missing units; that alone does not establish unusable CDI, and you must still check cdi list and UUIDs. Older Toolkit releases or installations without these units may use manual definitions; Unit not found does not establish a GPU/driver failure.
-
-If the service is failed, its execution failed, or definitions were never generated, inspect its logs first:
-
-```bash
-sudo journalctl -u nvidia-cdi-refresh.service -b --no-pager -n 100
-```
-
-When using automatic refresh with disabled units, first check /etc/cdi and /var/run/cdi for duplicate or conflicting NVIDIA definitions, then enable the units:
-
-```bash
-sudo systemctl enable --now nvidia-cdi-refresh.path nvidia-cdi-refresh.service
-```
-
-If the list is empty or selected UUIDs are absent, use the automatic refresh service when available:
-
-```bash
-sudo systemctl restart nvidia-cdi-refresh.service
-systemctl status nvidia-cdi-refresh.service --no-pager
-nvidia-ctk cdi list
-```
-
-If it reports Unit nvidia-cdi-refresh.service not found, generate definitions manually below. First check /etc/cdi and /var/run/cdi for other valid or conflicting NVIDIA definitions; do not retain duplicates.
-
-If the service exists but refresh fails, troubleshoot the logs above first. If switching to manual management is necessary, disable the automatic refresh units and handle existing definitions first to avoid duplicate entries from the two generation methods. Automatic refresh does not cover every MIG reconfiguration scenario; explicitly refresh and verify UUIDs after such changes. See [NVIDIA's CDI documentation](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/cdi-support.html) for the mechanism and status examples.
-
-```bash
-sudo install -d /etc/cdi
-sudo nvidia-ctk cdi generate --device-name-strategy uuid --output=/etc/cdi/nvidia.yaml
-nvidia-ctk cdi list
-```
-
-Compare aliases against local GPU UUIDs:
-
-```bash
-nvidia-smi --query-gpu=index,uuid --format=csv,noheader
-```
-
-**Success:** selected GPUs 0–3 each have a matching nvidia.com/gpu=GPU-... alias, without conflicts. Only then continue installation below. Missing aliases or conflicting definitions must be resolved first; visible GPUs in nvidia-smi alone do not permit startup. Regenerate manual definitions after driver, GPU or MIG changes.
+The one-shot `nvidia-cdi-refresh.service` may be inactive (dead) after success; verify its last execution reports `status=0/SUCCESS`, rather than relying on systemctl's exit code. For missing aliases, failed refreshes or absent units, complete [CDI setup](docs/en/deployment.md#cdi-setup) before continuing.
 
 Initial inspect No such image is expected. A pull error involving metadata.db requires [storage recovery](docs/en/deployment.md#docker-storage-failures). Docker active does not prove storage health. --data-dir does not move Docker/containerd databases; never share active databases across nodes.
 
@@ -192,20 +140,7 @@ Add --wait-timeout 1200 for longer startup. Timeout exits 1; Ctrl+C returns 130;
 
 For single-user generation, optional b300-tp4-dspark and explicit --warmup are described in [deployment](docs/en/deployment.md#single-user-dspark-and-explicit-warmup). READY confirms API health; WARMUP COMPLETE confirms the bounded inference suite. Existing instances require explicit replacement to change recipes.
 
-### Optional: benchmark on the server
-
-Use `server benchmark`.
-With source containing this feature, run on GPU001 from /raid/local-ai once instance a is ready and its GPU use is allocated:
-
-```bash
-./local-ai server benchmark --name a
-```
-
-Defaults use the local API, concurrency 1, 1024 input/256 output tokens, one warmup round and three measured rounds.
-Results report first-chunk latency, complete request duration, per-request output rate and aggregate throughput; rates include queueing/prefill rather than pure decoding.
-Progress/summary go to stderr; complete JSON is saved automatically as instances/a/benchmark-RANDOM.json.
-No BCM or additional dependencies are needed. Avoid other business traffic when comparing. See [local performance benchmark](docs/en/commands.md#local-performance-benchmark) for options, metric definitions and failure handling.
-Only local mock-API logic has been validated; no real GPU performance results are available for this tool yet.
+Benchmarks generate actual GPU requests. Once resource use is authorized, follow the [local performance benchmark](docs/en/commands.md#local-performance-benchmark); only its mock-API logic is currently validated.
 
 ## 2. Install and use on BCM
 
@@ -246,10 +181,16 @@ This example saved GPU001:18000, so the following chat commands may omit --endpo
 # Interactive chat
 ./local-ai chat --project /home/alice/project
 # One task, then exit; hostname should return the BCM hostname
-./local-ai chat --project /home/alice/project --run 'Use bash to run hostname and report its actual output.'
+./local-ai chat run --project /home/alice/project 'Use bash to run hostname and report its actual output.'
 ```
 
 All three commands use GPU001:18000. chat --endpoint URL overrides one invocation without changing the saved address. Another port is introduced only for a [second instance](docs/en/deployment.md#two-instances-and-multiple-users).
+
+### Batch tasks, managed execution and documents
+
+`./local-ai chat run --prompt-file task.txt` reads a task file; `./collect.sh | ./local-ai chat run --prompt-file -` reads standard input. Batch mode writes assistant text to stdout and heartbeat/progress to stderr. See [batch and migration](docs/en/automation.md).
+
+Interactive [managed execution](docs/en/execution.md) supports follow-ups, pause, resume, stop and PTY input. Managed tasks keep running after chat exits. Fully read completion results only produce a toast; unread results still trigger automatic follow-up. See the [document guide](docs/en/documents.md) for PDF, Office, web and local-video dependencies and limits.
 
 ### Enable Tab completion (optional)
 
@@ -309,9 +250,19 @@ Tasks include hardware troubleshooting, scripts, services and Slurm/Kubernetes j
 
 ## Update an existing installation
 
-Use the [program update guide](docs/en/update.md) to update GPU and BCM installations separately while retaining resources, configuration and running instances. The standalone scripts/update.py supports explicit tags, local source archives and backup rollback, without install or resource preparation. The guide also covers bootstrapping installations that lack the updater.
+Update the local-ai program directory on GPU001 and BCM separately using the [update guide](docs/en/update.md). The updater preserves resources, connection settings and running instances, and supports activity checks, program backups and rollback. Program backups exclude private chat history.
 
-The updater offers --check and refuses detected client activity by default. Program backups include recovery tooling, not chat history; see [updates](docs/en/update.md#check-active-clients-before-updating).
+**To upgrade existing OpenCode to 1.19.6:** exit chat on BCM, [back up private history](docs/en/automation.md), then run from the actual installation directory:
+
+```bash
+cd /raid/local-ai
+./local-ai install --role client --client-version 1.19.6
+./local-ai chat --check
+```
+
+Retain the installation's instruction options such as `--instructions bcm`. For custom client directories and offline upgrades, see [client upgrades](docs/en/update.md#upgrade-opencode). New or resumed chats use the new client without restarting GPU inference. `chat --check` only checks the connection/model, not native-client or history-migration compatibility.
+
+Switching to Flash 1214 separately requires preparing its model, explicitly replacing the GPU instance and setting BCM's model name; follow [model selection](docs/en/deployment.md#select-a-model-and-profile). Program updates alone do not upgrade installed OpenCode or replace running models.
 
 ## Export and offline installation
 
@@ -328,6 +279,24 @@ Complete commands are maintained only in the [offline guide](docs/en/offline.md)
 
 Both routes specify execution hosts, files to transfer, checksums, offline import and acceptance, including BCM client deployment. Drivers/Docker remain target prerequisites; host-local instances and private histories are not carried. Development checks are in the [development guide](docs/en/development.md).
 
+## Documentation
+
+| Document | Purpose |
+|---|---|
+| This page | First online installation, startup, chat, configuration and migration links |
+| [Deployment](docs/en/deployment.md) | CDI, storage recovery, instance replacement, DSpark/warmup and multiple instances |
+| [Command manual](docs/en/commands.md) | Options, defaults, exit codes, session resume and client versions |
+| [Persistent instructions](templates/opencode/en/agent-instructions.md) | Automatic general/BCM templates, personal-rule backups, managed blocks, loading checks and prompt references |
+| [Offline deployment](docs/en/offline.md) | Existing-installation migration or online preparation |
+| [Updates](docs/en/update.md) | Program updates, OpenCode 1.19.6 upgrades, backups and rollback |
+| [Batch and migration](docs/en/automation.md) | One-shot tasks, files/pipes and private history backup/restore |
+| [Document guide](docs/en/documents.md) | PDF, Office, web, local video and optional dependencies |
+| [Validation](docs/en/validation.md), [performance](docs/en/performance.md) | Recorded evidence, historical comparisons and unvalidated scope |
+| [Architecture](docs/en/architecture.md), [development](docs/en/development.md) | Design, extension and contributor handoff |
+| [Messages during execution](docs/en/client-steering.md), [managed tasks](docs/en/execution.md) | Synchronous baseline and v2 managed tasks, follow-ups and pause/stop |
+
+Versioned release notes and dated validation records remain available for traceability; use this page and its linked guides for current installation steps.
+
 ## License
 
-Project code is licensed under the [Apache License 2.0](LICENSE). Third-party components retain their respective licenses.
+Project code is licensed under the [Apache License 2.0](LICENSE). See [LICENSES.md](LICENSES.md) for historical licensing and [AUTHORS.md](AUTHORS.md) for maintainer information. Third-party components retain their respective licenses.

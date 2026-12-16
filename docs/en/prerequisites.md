@@ -13,7 +13,7 @@ BCM clients need no Docker, containerd, CUDA or GPU. This page applies only to G
 
 These versions passed eight-GPU BF16, P2P capability discovery, NCCL, model cold start, limited API smoke tests and a native-client tool round trip. Full context boundaries, sustained load and concurrency remain unvalidated. Existing B200/B300 validation is unchanged.
 
-API 1.49 is required for platform-specific image inspection. Upgrading only the CLI or setting DOCKER_API_VERSION cannot add server features. Docker enables CDI by default since 28.3; explicitly enable and verify it on 28.1/28.2. Toolkit introduced CDI generation in 1.12 and automatic refresh in 1.18. These are feature-introduction versions, not universal validated minima. Follow README for generation; avoid duplicate definitions.
+API 1.49 is required for platform-specific image inspection. Upgrading only the CLI or setting DOCKER_API_VERSION cannot add server features. Docker enables CDI by default since 28.3; explicitly enable and verify it on 28.1/28.2. Toolkit introduced CDI generation in 1.12 and automatic refresh in 1.18. These are feature-introduction versions, not universal validated minima. Follow [deployment](deployment.md#cdi-setup) for generation; avoid duplicate definitions.
 
 ## Checks before installation
 
@@ -29,7 +29,7 @@ nvidia-ctk cdi list
 nvidia-smi --query-gpu=index,uuid --format=csv,noheader
 ```
 
-Check refresh units before interpreting the CDI list: .service may be inactive (dead) after successful completion; check status=0/SUCCESS. The .path unit should normally be enabled and active (waiting). A nonzero status exit is not necessarily a failure; Unit not found on older Toolkit releases allows the manual-generation path. For failure logs, enabling/refreshing units and manual generation, follow [README CDI setup](../../README.en.md#configure-gpu-cdi-definitions-before-first-deployment).
+Check refresh units before interpreting the CDI list: .service may be inactive (dead) after successful completion; check status=0/SUCCESS. The .path unit should normally be enabled and active (waiting). A nonzero status exit is not necessarily a failure; Unit not found on older Toolkit releases allows the manual-generation path. For failure logs, enabling/refreshing units and manual generation, follow [deployment CDI setup](deployment.md#cdi-setup).
 
 Require a reachable local daemon, Server API >=1.49, a CDI alias for every selected GPU UUID and verified GPU access inside a container. An active daemon or working host nvidia-smi alone is insufficient.
 

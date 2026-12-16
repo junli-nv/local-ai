@@ -2,7 +2,7 @@
 
 Run normal chat on the **BCM client**. Files must be readable by the current user on that client. The GPU host only receives model requests; files stored only on that host are not automatically visible. You may name the project directory or another local directory explicitly.
 
-This feature is included in v1.3.0. Existing installations should follow the [program update guide](update.md) and select --version v3.0.0; no model/image download is needed.
+For existing installations, follow the [program update guide](update.md) to update document tools; no model/image download is needed.
 
 ## Setup and use
 
@@ -47,7 +47,7 @@ The default selection is 3 pages/sheets/slides. Tool start is one-based; count i
 Spreadsheet text extraction does not evaluate formulas. Cached values may be stale and dates may retain serial values. Validate calculations separately. Office rendering may recalculate or alter display; the source file is not modified. Scans use visual recognition, so check critical numbers and tables against the original page.
 
 
-## Web pages and local video (v1.3.7)
+## Web pages and local video
 
 New chats expose documents_read_webpage and documents_read_video. Give a URL or local video
 path in ordinary chat. Web text and same-name UTF-8 SRT/VTT sidecars use only Python stdlib.
@@ -104,7 +104,7 @@ local-ai export includes the document tool's source, but not host-installed Popp
 
 [中文版](../documents.md)
 
-## v2.1.3: optional PDF text backend
+## Optional PDF text backend
 
 For BCM questions, prioritize version/component-matched manuals in `/cm/shared/docs` and cite actual files and PDF page numbers. The BCM template also locates nodeinstaller at `/cm/node-installer`; boot troubleshooting may inspect the associated image under `/cm/images`, without scanning all images. See [personal instructions](../../templates/opencode/en/agent-instructions.md) to apply it.
 
@@ -121,4 +121,4 @@ The two setup commands are online/offline alternatives. The assistant may prepar
 
 Reading and doctor never install or access package indexes. Doctor reports `pdf_text_ready`, `pdf_render_ready` and `pdf_text_backend`; `pdf_ready` requires both text and rendering. Without a renderer, auto returns text with a warning that images/layout were not inspected. With only a renderer, it returns page images and a missing-text-backend warning. Explicit text/render never silently downgrade. pypdf performs no OCR; scans/charts still require Poppler rendering and an image-capable model. Empty extracted text does not establish a full read.
 
-These backend/template changes are on v2.1.3, absent from the original v2.1.2 tag. Reopen chat after updating; reapply the personal BCM template with `./local-ai install --role client --instructions bcm` and restart the client. The private venv is excluded from public exports and history migration; prepare wheels and run setup on each offline target.
+Reopen chat after updating; reapply the personal BCM template with `./local-ai install --role client --instructions bcm` and restart the client. The private venv is excluded from public exports and history migration; prepare wheels and run setup on each offline target.

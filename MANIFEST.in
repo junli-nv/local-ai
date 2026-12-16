@@ -9,4 +9,4 @@ include install.sh
 
 recursive-include src *.mjs
 
-include LICENSE LICENSES.md
+include AUTHORS.md LICENSE LICENSES.md

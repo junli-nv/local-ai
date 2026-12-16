@@ -23,6 +23,6 @@ Model summaries require verification, and resumption requires checking external 
 Source includes Python, observer.mjs, templates, docs and tests, excluding weights, images, native binaries and private history.
 Use [README](../../README.en.md) for installation or [program updates](update.md) on each existing host.
 New or resumed client sessions load the changes; client features require no GPU-service restart.
-Old launches are not backfilled. See [usage](commands.md#task-diagnostics-and-workflow-acceptance-v140).
+Old launches are not backfilled. See [usage](commands.md#task-diagnostics-and-workflow-acceptance).
 
 [中文](../release-1.4.0.md)

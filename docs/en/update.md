@@ -1,8 +1,11 @@
 # Update an existing installation
 
-Since v1.4.2, user-local history is decoupled from addresses and installation paths, including ad-hoc --endpoint. [Inspect and associate missing legacy records once](commands.md#replace-a-server-and-retain-sessions); ordinary server switching only selects an endpoint.
-
-v2.0.0 updates include templates/ as replaceable program files. Personal AGENTS.md lives in the user configuration directory and is not overwritten. If the old updater lacks templates in its allowlist, obtain the newer scripts/update.py from the same target archive first. The updater does not apply rules. After updating client source, run ./local-ai install --role client as the actual chat user (optionally --instructions bcm) to apply new templates without redownloading verified binaries. Use --instructions none for self-managed rules, then exit/resume OpenCode after applying. See [persistent instruction setup](../../templates/opencode/en/agent-instructions.md).
+| What to update | Operation | Effect on existing deployments |
+|---|---|---|
+| local-ai program | `scripts/update.py` below | Replaces source, preserving resources and running instances |
+| OpenCode | [Upgrade OpenCode](#upgrade-opencode), explicitly selecting 1.19.6 | New or resumed chats use the new client |
+| Models and images | [Model selection](deployment.md#select-a-model-and-profile) | Prepare resources separately and explicitly replace the service |
+| Personal instructions | Rerun client installation as the actual chat user | Backs up and updates the managed template block; restart chat to apply |
 
 Use this for program-only upgrades of an installed local-ai directory. See [README](../../README.en.md) for first installation and [offline deployment](offline.md) for complete resource migration. The updater downloads a small source archive and invokes no install, Docker, model download or OpenCode installation commands.
 
@@ -10,7 +13,7 @@ Update the GPU001 and bcm-headnode program directories separately. Examples use 
 
 ## Check active clients before updating
 
-These capabilities ship in v2.0.0. Obtain scripts/update.py from the target source when using an older helper. Run on the machine containing the installation:
+If an older helper lacks these options, obtain scripts/update.py from the target source first. Run on the machine containing the installation:
 
     python3 scripts/update.py --root /raid/local-ai --check
 
@@ -24,7 +27,7 @@ New backups also contain backup/update.py. JSON returns rollback_command as argu
 
 ## Bootstrap and upgrade
 
-v2.0.0 includes scripts/update.py. For an older installation without the helper, obtain it separately using the commands below. Exit local chat and avoid launching management commands during replacement. GPU inference can remain running.
+For an older installation without scripts/update.py, obtain it separately using the commands below. Exit local chat and avoid launching management commands during replacement. GPU inference can remain running.
 
 On GPU001, and separately on BCM for its own installation:
 
@@ -34,7 +37,7 @@ python3 /tmp/local-ai-update.py --root /raid/local-ai --version v3.0.0
 /raid/local-ai/local-ai --version
 ```
 
---version explicitly selects a Git tag. Substitute the next target version when appropriate; the updater neither tracks main automatically nor treats v2.0.0 as an allowlist. Success exits 0 with state=updated, version=3.0.0, resources_changed=false, service_restarted=false and the actual backup path.
+--version explicitly selects a Git tag. Substitute the next target version when appropriate; the updater does not track main automatically. Success exits 0 with state=updated, version=3.0.0, resources_changed=false, service_restarted=false and the actual backup path.
 
 The helper is retained at scripts/update.py inside the installation. Later updates can use it directly:
 
@@ -47,8 +50,7 @@ This example selects v3.0.0; replace the version for a later upgrade. Repeating 
 
 ## Check the result
 
-v2.0.0 includes the GB200 TP4 candidate and Rubin TP2 framework. Retain custom catalogs and
-explicitly merge new recipes. Updating does not clear Rubin's planning_only or supply an image;
+Retain custom catalogs and explicitly merge new recipes. Updating does not clear Rubin's planning_only or supply an image;
 see the [dedicated guide](gb200-rubin.md).
 
 On GPU001, inspect the existing instance:
@@ -67,10 +69,7 @@ cd /raid/local-ai
 
 Both should report ready=true. Program updates do not change running profiles, ports or launch arguments. Enable DSpark separately through [instance replacement and warmup](deployment.md#single-user-dspark-and-explicit-warmup). If a later version selects different weights/images, prepare those resources separately; the updater never downloads them.
 
-v2.0.0 includes server benchmarks and client diagnostics; update each host to use its new commands.
-After deploying source containing the feature, run the [local performance benchmark](commands.md#local-performance-benchmark) on GPU001 only;
-no BCM update or model/image download is needed. Updating does not run a benchmark. Historical benchmark JSON under instances/ is retained;
-measure again after changes to program/image or other test conditions.
+Updating does not run a benchmark. Historical benchmark JSON under instances/ is retained. After program, image or other test conditions change, repeat the [local performance benchmark](commands.md#local-performance-benchmark).
 
 ## Preserved state and backups
 
@@ -133,12 +132,31 @@ python3 /raid/local-ai/scripts/update.py --help
 | --archive | Local source tar archive; offline |
 | --rollback | Restore a backup created by the updater |
 | --sha256 | Optional expected source checksum; incompatible with --rollback/--check |
-| --check | v2.0.0: read-only check, no download/replacement; exit 3 if not ready |
-| --allow-active-clients | v2.0.0: explicitly allow detected activity for program-only update/rollback without stopping or upgrading native clients |
+| --check | read-only check, no download/replacement; exit 3 if not ready |
+| --allow-active-clients | explicitly allow detected activity for program-only update/rollback without stopping or upgrading native clients |
 
-For updates/rollbacks select one of --version, --archive and --rollback; v2.0.0 --check is a separate mutually exclusive read-only mode. This updates an unpacked source installation, not system drivers, container runtimes or Python environments.
+For updates/rollbacks select one of --version, --archive and --rollback; --check is a separate mutually exclusive read-only mode. This updates an unpacked source installation, not system drivers, container runtimes or Python environments.
+
+## Upgrade OpenCode
+
+Fresh online installs pin **1.19.6**. Existing installations reuse their version; `scripts/update.py` does not replace the native client and chat disables automatic updates. First check a candidate in a separate client directory and temporary history using the [compatibility procedure](commands.md#client-versions-and-offline-recovery), then switch the actual installation.
+
+On BCM, exit the clients being upgraded and [back up complete private state](automation.md). Cross-version restoration of existing sessions remains unvalidated. Older clients may not read a database migrated by a newer version; rollback needs both the old client and its pre-upgrade state, separately from program rollback.
+
+For an online upgrade of the default client directory, run from the actual BCM program directory:
+
+```bash
+cd /raid/local-ai
+./local-ai install --role client --client-version 1.19.6
+./local-ai chat --check
+```
+
+Retain the original instruction options, such as `--instructions bcm`, `--instructions-language en` or `--instructions none`. Installation reuses verified assets and updates the selected rules; see [personal instructions](../../templates/opencode/en/agent-instructions.md) for configuration and backups. For a custom binary directory, use `client install --client-dir ACTUAL_DIRECTORY --version 1.19.6` with the same instruction options, and keep using that `--client-dir` in chat.
+
+An offline target cannot download 1.19.6 directly. Prepare that version and its matching SDK on an online host, export the client materials again, then follow the [offline route](offline.md) for verification and import. An installation retaining `bundle.json` defaults to offline verification: explicitly add `--online` for online upgrades; offline upgrades require the requested version in the bundle. `chat --check` checks only the API/model, not binary upgrades, history compatibility or tools. Reopen chat to load changed plugins; inference needs no restart.
+
+See [personal instructions](../../templates/opencode/en/agent-instructions.md) and [legacy history recovery](commands.md#one-time-legacy-compatibility) for older-installation migration. Ordinary endpoint switching needs no database migration.
+
+---
 
 [中文（默认）](../update.md)
-
-
-Private conversation backups are separate: [history backup/restore](automation.md). v2.0.0 keeps OpenCode 1.19.5; exit/resume chat to load changed plugins. No inference restart is needed.

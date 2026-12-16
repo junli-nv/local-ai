@@ -1,14 +1,5 @@
 # 架构与设计逻辑
 
-## v1.4.0 客户端任务链路
-
-client.py 保留实际 endpoint 的历史键与恢复上下文；临时回环 API 观测器由 telemetry.py 管理。
-它只转发到一个固定服务，不建立 SSH 隧道。observer.mjs 使用原生事件和压缩钩子，仅保存工具状态与计时元数据。
-tasks.py 原子写入每次启动状态、监督客户端进程组，并为诊断提供中断/超时证据，不控制已提交的远端作业。
-native_cache.py 仅复制匹配客户端身份的 SDK 依赖和锁文件，不复制旧连接配置；新会话仍使用隔离配置路径。
-workflows.py 仅在显式 client workflow 时调用模型和工具，使用独立目录；普通查询不生成验收负载。
-元数据源、缺失值和重叠计时的解释见[命令手册](commands.md#任务诊断与工作流回归v140)。
-
 ## 两端职责独立
 
 GPU 服务器负责 Docker、CUDA、权重、镜像身份、GPU 分配和 vLLM。
@@ -20,6 +11,15 @@ BCM 负责 OpenCode、项目文件、Shell/Git/SSH 工具、用户凭据、历�
 1. GPU 与模型策略：B300 TP4、B200 TP4（CPU/GPU Engram）、RTX 6000D TP8 或 GB300 TP4/TP2；各自验收范围独立。
 2. 服务端 CPU 与镜像平台：AMD64 或 ARM64。
 3. 客户端程序：按 BCM 自身的 CPU 架构选择，不能由服务端 GPU 型号推断。
+
+## 客户端任务链路
+
+client.py 保留实际 endpoint 的历史键与恢复上下文；临时回环 API 观测器由 telemetry.py 管理。
+它只转发到一个固定服务，不建立 SSH 隧道。observer.mjs 使用原生事件和压缩钩子，仅保存工具状态与计时元数据。
+tasks.py 原子写入每次启动状态、监督客户端进程组，并为诊断提供中断/超时证据，不控制已提交的远端作业。
+native_cache.py 仅复制匹配客户端身份的 SDK 依赖和锁文件，不复制旧连接配置；新会话仍使用隔离配置路径。
+workflows.py 仅在显式 client workflow 时调用模型和工具，使用独立目录；普通查询不生成验收负载。
+元数据源、缺失值和重叠计时的解释见[命令手册](commands.md#任务诊断与工作流回归)。
 
 ## 模块边界
 
@@ -83,7 +83,7 @@ client.py 仍启动一个 document_mcp 标准输入/输出子进程。documents.
 离线导出同时保存归档 SHA256 和镜像配置/层指纹，导入时两者都要通过。
 仅有相同 tag 不足以证明镜像相同；指纹允许 Docker 导入后引用表示改变，但要求内容等价。
 
-客户端在隔离 XDG_CONFIG_HOME 前定位当前用户的个人 AGENTS.md，并在 operations.md 后通过 instructions 显式引用；v1.4.3 的客户端安装默认向同一用户路径应用通用模板，可选 BCM/英文或跳过。instructions.py 通过私有锁串行安装、修改前备份及原子替换，只更新管理区块并保留区块外内容；server、独立更新器和导出不应用个人规则。配置步骤见 [持久工作指令配置](../templates/opencode/agent-instructions.md)。
+客户端在隔离 XDG_CONFIG_HOME 前定位当前用户的个人 AGENTS.md，并在 operations.md 后通过 instructions 显式引用；客户端安装默认向同一用户路径应用通用模板，可选 BCM/英文或跳过。instructions.py 通过私有锁串行安装、修改前备份及原子替换，只更新管理区块并保留区块外内容；server、独立更新器和导出不应用个人规则。配置步骤见 [持久工作指令配置](../templates/opencode/agent-instructions.md)。
 
 ## 连接与用户状态
 
@@ -134,21 +134,20 @@ preparation.py 编排目标镜像拉取、模型下载和镜像归档；hub.py �
 
 完整程序、模型、镜像归档和公共客户端保留在解压目录；默认路径随程序位置变化。install 准备资源，server start 创建本机实例。export 写入 dist/ 并包含相对路径校验清单；新目录中 install --offline 校验并导入。dist/ 自身、旧实例、个人历史和凭据排除。公共客户端仅含程序和公共缓存，个人状态仍隔离。
 
----
-
-[English version](en/architecture.md)
-
-## 执行与会话迁移（v2.0.0）
+## 执行与会话迁移
 
 client.prepare 加载 observer.mjs 和逐次复制的 execution.mjs，复用原生 SDK，不需独立 Node。插件绑定实际项目/会话身份，请求原生权限，以暂停门控制新工具，并在项目迁移后显式提供当前目录。普通交互 Bash 较长时自动托管；按命令匹配权限或 --sync-bash 保留原生解析器，批处理始终同步。
 
 execution.py 管理私有记录、锁、稳定操作/输入键、PTY 与核验后的 Linux 进程组；显式 adopt 只接管自有组长。adapters.py 以独立代码副本控制 SSH、Slurm 和带标签容器。未知提交按身份找回，不重新提交；取消须确认后端状态。
 
-插件租用完成通知、使用固定消息 ID、验证持久化后确认投递；忙碌/暂停/暂缓时延后。退出聊天不停止任务，重启机器不重放。进程控制不是沙箱，主动脱离组的后代不在保证范围内。 v2.1.3 在任务元数据 notification.read 中保存连续输出游标与终态签名；已读完的结果只发 toast 并确认通知，不写会话或调用模型。旧状态从最近 100 条原生工具消息补查。
+插件租用完成通知、使用固定消息 ID、验证持久化后确认投递；忙碌/暂停/暂缓时延后。退出聊天不停止任务，重启机器不重放。进程控制不是沙箱，主动脱离组的后代不在保证范围内。 在任务元数据 notification.read 中保存连续输出游标与终态签名；已读完的结果只发 toast 并确认通知，不写会话或调用模型。旧状态从最近 100 条原生工具消息补查。
 
 batch.py 读取单个 UTF-8 提示并把原生事件转换为文本，tasks.py 保留私有原始事件和退出语义；workflows.py 显式选择 JSON。portability.py 使用 SQLite 快照、哈希私有 ZIP、独立导入及目录映射，不改原生数据库结构、不迁移任务。diagnostics.py 汇总元数据与请求观测，不带对话正文。历史/执行状态按用户管理、独立于 endpoint，工作仍按项目路径隔离。
 
 详细边界和示例见[执行](execution.md)、[批处理与迁移](automation.md)。
 
+恢复使用逐任务恢复锁/监控锁，按身份重新接管且不重提；保留确认终态，以 result.log 缓存有界连续输出并明确完整/部分覆盖。独立控制器尽力收集结果，doctor 提示控制器缺失。仅 chat 叶解析器使用标准 argparse 混排；个人规则迁移仅删除精确模板副本，保留备份、代码块和定制文字。
 
-v2.0.1 增加逐任务恢复锁/监控锁，按身份重新接管且不重提；保留确认终态，以 result.log 缓存有界连续输出并明确完整/部分覆盖。独立控制器尽力收集结果，doctor 提示控制器缺失。仅 chat 叶解析器使用标准 argparse 混排；个人规则迁移仅删除精确模板副本，保留备份、代码块和定制文字。
+---
+
+[English version](en/architecture.md)

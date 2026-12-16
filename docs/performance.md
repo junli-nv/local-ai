@@ -1,12 +1,14 @@
 # 推理优化与引擎探索记录
 
-v1.4.0 增加客户端阶段诊断和小型真实工作流验收，指标与限制见[命令手册](commands.md#任务诊断与工作流回归v140)，结果见[验证记录](validation.md)。不将初始化、工具或用户等待误算为纯模型延迟。
+以下 DSpark/SGLang 对照保留原版 DeepSeek-V4.1-Flash、当时镜像及测试负载的探索记录，不适用于推断 Flash 1214 的性能。当前配置与新模型验收分别以配方和[验证记录](validation.md)为准。
+
+客户端阶段诊断和小型真实工作流验收的指标与限制见[命令手册](commands.md#任务诊断与工作流回归)，结果见[验证记录](validation.md)。不将初始化、工具或用户等待误算为纯模型延迟。
 
 本页保存 2026-11-01 的优化思路、参数依据、试验中的问题和后续工作。面向接手开发者；实际操作统一见[部署指南](deployment.zh-CN.md#单用户-dspark-与显式预热)，数字、版本及验收边界统一见[验证记录](validation.md)。SGLang 目前是探索对象，未纳入安装与实例管理。
 
 ## 先判断慢在哪一段
 
-v1.3.4 的 GB200 四卡候选与 Rubin 两卡框架没有性能结果。Rubin 288GB/卡仅用于容量
+GB200 四卡候选与 Rubin 两卡框架没有性能结果。Rubin 288GB/卡仅用于容量
 评估，TP2＋CPU Engram 卸载不是已验证的速度优化；CPU/NVLink-C2C、NUMA、KV 与内核
 开销须分别测量，候选和阻塞条件见[专项指南](gb200-rubin.md)。
 
@@ -16,7 +18,7 @@ v1.3.4 的 GB200 四卡候选与 Rubin 两卡框架没有性能结果。Rubin 28
 
 ## 内置轻量测试的口径
 
-v1.4.0 提供 `server benchmark --name a`。它在 GPU 服务端直连本机 API，
+`server benchmark --name a` 在 GPU 服务端直连本机 API，
 记录固定长度合成请求在少量同形状预热后的性能。操作、默认值及 JSON 字段见[命令手册](commands.md#本机性能测试)。
 首个非空文本片段近似 TTFT，特殊/思考 token 纳入输出；每请求速度使用完整请求时间，不能当纯解码率。
 并发总吞吐按各正式轮墙钟时间求分母，排除预热、分词和轮间检查，保留本机 HTTP 与服务端排队/预填充开销。
@@ -28,7 +30,7 @@ v1.4.0 提供 `server benchmark --name a`。它在 GPU 服务端直连本机 API
 
 独立 `rtx6000d-tp8` 使用 CPU Engram、eager、32K、单序列和纯文本；没有启用下文 B300 的 DSpark/CUDA Graph 优化。RTX 实机冒烟、单次延迟与未验收项见 [RTX 6000D](rtx6000d.md)，不能据此推断与 B200/B300 的吞吐差距或性能排名。
 
-## 本次 vLLM DSpark 如何调整
+## 原版 Flash 的 vLLM DSpark 配置
 
 配置落在 [profiles.json](../src/local_ai/profiles.json) 的独立 b300-tp4-dspark，而非修改默认模型参数。模型 revision、镜像、TP4、GPU Engram、FP8 KV、131072 上下文、四个活动序列及 8192 批处理 token 维持基线。
 

@@ -1,5 +1,15 @@
 # Validation record
 
+## Documentation cleanup and OpenCode default check (2026-12-16)
+
+Preserved the existing bilingual automation health-check edits, then fast-forwarded local main from e42a5fb to remote e601a77. Remote v3.0.0 already sets the first online OpenCode install default to 1.19.6. Checked artifacts.VERSION, installed-client reuse and client.autoupdate=false. This task changes no inference/chat behavior and does not upgrade installed clients or switch models. The actual source-document archive check found AUTHORS.md and LICENSES.md missing from public exports. Added them to public source selection, the updater allowlist and the source-distribution manifest, with regression assertions for exact exported contents and update/rollback restoration. Fetching tags exposed a local/remote v2.0.2 conflict; retained the existing tag identities without force-updating them.
+
+Reviewed both languages of README, commands, deployment, offline, architecture, development, prerequisites, updates, performance, rich documents and execution. README now puts pinned defaults before the full first-deployment path. Detailed CDI recovery moves to deployment while README retains the UUID acceptance gate. Updates distinguish program changes, native-client upgrades and model switching. Removed obsolete release instructions, stale client-default statements and duplicate module inventories from current guides. Retained release notes, dated historical evidence and necessary migration steps, updating renamed-section links. Existing automation edits remain separate.
+
+On macOS ARM64 / Python 3.14, full unittest outside the sandbox with /private/tmp and an isolated XDG_STATE_HOME completed 357 tests with 30 platform/optional-environment skips and no failures or errors. The initial default environment exposed temporary-path aliases and sandbox restrictions on writing the resume launcher. Canonical temporary paths resolved the path differences; the remaining permission errors passed outside the sandbox. No existing assertions were relaxed; delivery checks now assert author/license export contents and update/rollback restoration. Ruff checks/formatting and git diff --check passed. Documentation contracts cover Bash syntax, CLI examples, option coverage, relative links and version references; separate checks cover Markdown section anchors and documentation consistency in the source archive.
+
+This task did not install or run Linux native OpenCode, connect to GPU services, download weights, replace instances or test cross-version history restore. Hardware and native-client acceptance remain limited to their dated records.
+
 > **v3.0.0** Eight inventory plans and ten OpenCode 1.19.6 mock checks passed. 2026-12-14: Flash 1214 on four B300 GPUs with vLLM 0.32.0 and OpenCode 1.19.6 passed edit-test, diagnose and resume. The streaming API returned two tool calls in one turn and accepted both results. Other profiles, strict network isolation and cross-version history restore remain unverified.
 
 ## v2.1.4 Automatic background task toasts

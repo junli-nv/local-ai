@@ -1,10 +1,6 @@
 # Deployment and operations
 
-> **v3.0.0** Original Flash remains the default. Append -1214 to any runnable profile. Rubin remains planning only. Use the exact served name from the plan with chat --model. Keep old weights and the original endpoint settings for rollback.
-
 [Software prerequisites and version checks](prerequisites.md)
-
-[中文（默认）](../deployment.zh-CN.md)
 
 Follow [README](../../README.en.md) for first online installation. This page expands deployment branches and recovery, without repeating source download, client installation or chat. See [offline deployment](offline.md) for migration, and the [manual](commands.md) for parameters.
 
@@ -12,15 +8,85 @@ Conventions: GPU001, bcm-headnode, alice, /raid/local-ai, instance a, port 18000
 
 For program-only upgrades of an existing installation, use the [update guide](update.md). It preserves running instances/resources and needs no image/model preparation. Changes to inference recipes remain explicit instance replacement operations.
 
+## Select a model and profile
+
+The main `b300-tp4` workflow still uses the original `DeepSeek-V4.1-Flash`; changing the default OpenCode release does not change the model default. Recipes pin the model repository, revision, directory, served name and image digest rather than following upstream automatically.
+
+Flash 1214 has eight independent profiles: `b300-tp4-1214`, `b300-tp4-dspark-1214`, `b200-tp4-1214`, `b200-tp4-cpu-1214`, `gb300-tp4-1214`, `gb300-tp2-1214`, `gb200-tp4-1214` and `rtx6000d-tp8-1214`. Inspect them with `./local-ai profiles`; appending a suffix cannot make the Rubin framework deployable. See [validation](validation.md) for four-B300 Flash 1214 acceptance; other new profiles do not inherit hardware acceptance from the original model.
+
+For four B300 GPUs, prepare resources and inspect the plan on GPU001 from `/raid/local-ai`:
+
+```bash
+./local-ai install --role server --profile b300-tp4-1214
+./local-ai server plan --profile b300-tp4-1214 --host 0.0.0.0 --gpus 0,1,2,3 --name a --port 18000
+```
+
+Installation does not replace a running instance. If instance a exists, first confirm, stop and remove the old container using [instance replacement](#replace-an-instance), then start the new profile below. For a fresh installation, start directly:
+
+```bash
+./local-ai server start --profile b300-tp4-1214 --host 0.0.0.0 --gpus 0,1,2,3 --name a --port 18000
+./local-ai server status --name a
+```
+
+Once ready, set the matching model name on BCM from `/raid/local-ai`:
+
+```bash
+./local-ai config set model DeepSeek-V4.1-Flash-1214
+./local-ai chat --check
+```
+
+RTX 6000D serves `DeepSeek-V4.1-Flash-1214-SM120`; use the plan's exact served name. `chat --model ID` overrides one connection and `config set model ID` saves a default; neither downloads weights. Keep the old model directory and connection settings. Rollback requires explicit replacement with the old profile and restoring BCM's model name. Merge profiles manually into custom catalogs; see [model extension](development.md#model-and-client-compatibility).
+
 ## CDI setup
 
-For the v1.3.4 GB200 TP4 candidate and planning-only Rubin TP2 framework, first follow
-the [dedicated guide](gb200-rubin.md). Neither has hardware acceptance; B200/B300 startup and
-performance evidence does not transfer. Rubin cannot be installed or started.
+On GPU001, check refresh units and device aliases first:
 
-For first deployment, check nvidia-cdi-refresh.service and nvidia-cdi-refresh.path before running nvidia-ctk cdi list. Status interpretation, failure logs, refresh/manual-generation commands and UUID acceptance criteria are in [README: configure GPU CDI definitions](../../README.en.md#configure-gpu-cdi-definitions-before-first-deployment), before model installation/startup. Follow that procedure on the target GPU host; do not copy another host's definitions.
+```bash
+systemctl status nvidia-cdi-refresh.service nvidia-cdi-refresh.path --no-pager
+nvidia-ctk cdi list
+```
 
-For missing/duplicate aliases, inspect /etc/cdi and /var/run/cdi and resolve conflicting definitions before continuing. Regenerate manual definitions after driver, GPU or MIG changes; existing complete aliases do not require regeneration.
+**Run on GPU001.** Working nvidia-smi output is not sufficient: verify CDI definitions too. nvidia-ctk cdi list must include a nvidia.com/gpu=GPU-... UUID alias for every selected GPU. Skip regeneration when those aliases already exist.
+
+Interpret the systemctl status output above first: Toolkit 1.18 introduced automatic refresh. The .path unit should normally be enabled and active (waiting). The .service unit is a one-shot task; inactive (dead) after completion is normal when its latest execution reports status=0/SUCCESS. The status command may return nonzero for inactive or missing units; that alone does not establish unusable CDI, and you must still check cdi list and UUIDs. Older Toolkit releases or installations without these units may use manual definitions; Unit not found does not establish a GPU/driver failure.
+
+If the service is failed, its execution failed, or definitions were never generated, inspect its logs first:
+
+```bash
+sudo journalctl -u nvidia-cdi-refresh.service -b --no-pager -n 100
+```
+
+When using automatic refresh with disabled units, first check /etc/cdi and /var/run/cdi for duplicate or conflicting NVIDIA definitions, then enable the units:
+
+```bash
+sudo systemctl enable --now nvidia-cdi-refresh.path nvidia-cdi-refresh.service
+```
+
+If the list is empty or selected UUIDs are absent, use the automatic refresh service when available:
+
+```bash
+sudo systemctl restart nvidia-cdi-refresh.service
+systemctl status nvidia-cdi-refresh.service --no-pager
+nvidia-ctk cdi list
+```
+
+If it reports Unit nvidia-cdi-refresh.service not found, generate definitions manually below. First check /etc/cdi and /var/run/cdi for other valid or conflicting NVIDIA definitions; do not retain duplicates.
+
+If the service exists but refresh fails, troubleshoot the logs above first. If switching to manual management is necessary, disable the automatic refresh units and handle existing definitions first to avoid duplicate entries from the two generation methods. Automatic refresh does not cover every MIG reconfiguration scenario; explicitly refresh and verify UUIDs after such changes. See [NVIDIA's CDI documentation](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/cdi-support.html) for the mechanism and status examples.
+
+```bash
+sudo install -d /etc/cdi
+sudo nvidia-ctk cdi generate --device-name-strategy uuid --output=/etc/cdi/nvidia.yaml
+nvidia-ctk cdi list
+```
+
+Compare aliases against local GPU UUIDs:
+
+```bash
+nvidia-smi --query-gpu=index,uuid --format=csv,noheader
+```
+
+**Success:** selected GPUs 0–3 each have a matching nvidia.com/gpu=GPU-... alias, without conflicts. Only then return to README and continue installation. Missing aliases or conflicting definitions must be resolved first; visible GPUs in nvidia-smi alone do not permit startup. Regenerate manual definitions after driver, GPU or MIG changes.
 
 ## Docker storage failures
 
@@ -102,7 +168,7 @@ Startup checks permit TCP TIME_WAIT reuse after a stopped HTTP service, while re
 
 ## RTX 6000D eight-GPU (experimental)
 
-v1.3.2 adds independent `rtx6000d-tp8`: AMD64, eight GPUs with at least 85000 MiB each, and 256 GiB available host RAM. It uses 32K, one sequence, CPU Engram and text input, without DSpark/CUDA graphs. Complete [software prerequisites](prerequisites.md) and CDI checks, then follow the [RTX 6000D guide](rtx6000d.md) to install, start and select `DeepSeek-V4.1-Flash-SM120` on BCM. Eight-GPU API smoke and native tool round trips passed; full 32K, concurrency and sustained stability remain unvalidated.
+The independent profile `rtx6000d-tp8`: AMD64, eight GPUs with at least 85000 MiB each, and 256 GiB available host RAM. It uses 32K, one sequence, CPU Engram and text input, without DSpark/CUDA graphs. Complete [software prerequisites](prerequisites.md) and CDI checks, then follow the [RTX 6000D guide](rtx6000d.md) to install, start and select `DeepSeek-V4.1-Flash-SM120` on BCM. Eight-GPU API smoke and native tool round trips passed; full 32K, concurrency and sustained stability remain unvalidated.
 
 ## B200 four-GPU (hardware validated)
 
@@ -115,8 +181,7 @@ sequences, 8192 batched tokens and a 0.80 memory budget, without DSpark.
 Both are hardware validated, reconfirmed by the user on 2026-11-17. Existing detailed
 records cover four-GPU API smoke and CPU/GPU Engram comparisons; full-context and
 sustained-load acceptance are not expanded by this confirmation.
-These profiles are included since v1.3.2; obtain current tagged source through README
-and check ./local-ai profiles. Freed weight memory may be reused for KV cache,
+Obtain current tagged source through README and check ./local-ai profiles. Freed weight memory may be reused for KV cache,
 so nvidia-smi total usage need not fall. API READY does not eliminate first-shape JIT.
 
 Run on GPU001 after the README Docker, selected CDI UUID and idle-device checks.
@@ -177,7 +242,7 @@ LOCAL_AI_CATALOG or installation config/catalog.json fully replaces the built-in
 
 ## Local performance check
 
-v1.4.0 adds `server benchmark --name a`, generating a small warmup and measured workload on a ready instance on GPU001.
+`server benchmark --name a`, generating a small warmup and measured workload on a ready instance on GPU001.
 It uses 127.0.0.1 by default, or the specific local IP if that is the only bound address. No BCM is needed; environment proxies and cross-host networking are bypassed.
 It consumes the existing service's GPUs. Avoid business traffic and match model, input/output lengths and concurrency for comparisons.
 See [local performance benchmark](commands.md#local-performance-benchmark) for commands, options, metrics and report locations.
@@ -208,7 +273,6 @@ Use separate Linux accounts/private state, default ~/.local/state/local-ai/. Sha
 
 Four active sequences per engine is a scheduling limit, not a four-user limit; additional requests queue. No automatic balancing, quotas, boot startup or cross-host TP is provided. Measure concurrency separately; see [validation](validation.md).
 
+---
 
-## v2.0.0 client state and delivery
-
-The source bundle includes batch.py, portability.py, diagnostics.py, adapters.py and execution.mjs; no new base Python packages or standalone Node are required. SSH/Slurm/container tools are only needed for the selected backend. Public offline exports exclude histories, execution state and credentials. Private [history migration](automation.md) is a separate explicit archive containing unredacted conversations. Update program code on each host separately; preserve running inference, and restart chat to load new plugins. Batch output defaults to text; add --format json for old event consumers.
+[中文（默认）](../deployment.zh-CN.md)

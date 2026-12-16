@@ -1,68 +1,6 @@
 # User manual and command reference
 
-> **v3.0.0** Original Flash remains the default. Append -1214 to any runnable profile. Rubin remains planning only. Use the exact served name from the plan with chat --model. Keep old weights and the original endpoint settings for rollback.
-
-v1.4.2 decouples user-local history from servers and installation paths, including ad-hoc routes. history list inspects legacy records; history update-endpoint is a compatibility tool, not a routine switching step.
-
-## Task diagnostics and workflow acceptance (v1.4.0)
-
-Run v1.4.1 on BCM from /raid/local-ai; these features are available since v1.4.0, and earlier archives lack them.
-Ordinary chat records private run.json, events.jsonl and requests.jsonl under the printed launch directory.
-Old launches are not backfilled.
-
-```bash
-./local-ai client tasks --limit 20
-./local-ai client report --run-dir /home/alice/.local/state/local-ai/services/SERVICE/logs/RUN
-./local-ai chat --project /home/alice/project --run-timeout 300 --heartbeat 15 --run 'Run project tests and report results'
-```
-
-client tasks: --state-dir defaults to private client state; --limit defaults to 20 (1–1000).
-client report: --run-dir is required and contains run.json. Both are read-only and invoke no model.
-Reports include original endpoint/model, status, resume argv, tools and unresolved calls.
-Verify files, jobs and external effects before resuming; calls are never automatically replayed.
-Process exit does not establish completion of external jobs.
-
-chat --run-timeout defaults to 0 (unlimited), applies to all batch entry points, in seconds.
-Timeout cleans the local client process group and exits 124; Ctrl+C exits 130 and SIGTERM exits 143 after cleanup.
-Neither undoes files or remote actions. --heartbeat defaults to 15 seconds; 0 disables batch stderr progress.
---direct-api bypasses the temporary API observer while retaining native event/task records.
-Observation defaults on, binds only a random 127.0.0.1 port and closes at exit.
-The observer address does not change connection or history identity; default and ad-hoc history rules are described below.
-Native SDK dependencies and locks are reused by client identity into isolated config directories. Cold starts may initialize dependencies; later launches reuse existing materials without copying old connection configs or personal rules.
-
-Request usage is taken from the API; absent cached_tokens is null, never inferred from global cache hits.
-first_content_seconds measures the first nonempty text, reasoning or tool-call chunk, not an exact token timestamp.
-API/tool times are separate sums and may overlap; adding them does not yield task wall time.
-Network, queue and prefill cannot be separated here. latest_input_tokens/context_fraction require known API usage and model limits.
-Native automatic compaction/pruning remains enabled. The plugin adds objective, constraints, evidence,
-decisions and pending operations to summary requirements. Interactive /handoff requests a summary in native history,
-without new execution. Model summaries still need verification; no unlimited-context guarantee is made.
-observer_ready=false, malformed_records or incomplete streams indicate observation gaps, not zero work.
-New metadata excludes prompts, answers, tool arguments and results; existing terminal.log/native history may contain task content.
-Private records are not uploaded, exported or committed.
-
-client workflow explicitly invokes the real model/tools in a new isolated --output directory:
-
-```bash
-./local-ai client workflow --endpoint http://GPU001:18000/v1 --client-dir /raid/local-ai/clients/amd64 --case edit-test --output /home/alice/workflow-edit
-./local-ai client workflow --endpoint http://GPU001:18000/v1 --case diagnose --output /home/alice/workflow-diagnose
-./local-ai client workflow --endpoint http://GPU001:18000/v1 --case resume --output /home/alice/workflow-resume
-```
-
---endpoint uses saved settings if omitted; --model uses the configured/catalog default.
---client-dir defaults to this host's native assets. Required --case is edit-test, diagnose or resume.
-Required --output must not exist. --timeout defaults to 90 seconds per turn, greater than zero and at most 3600;
-API readiness checks are separate. Checks cover passing unchanged tests, correct diagnosis JSON,
-same-session resumption with exactly one append, and observed tools.
-result.json records correctness and per-turn wall time; full JSON events and stderr remain in that private output.
-Exit codes: success 0, failure 1, interrupt 130. This small suite is not a complex-task quality rating or SLA.
-Fix model/recipe/load and repeat in separate output directories when comparing client versions.
-
-v1.4.0 and later load client-user personal instructions; see [persistent instruction setup](../../templates/opencode/en/agent-instructions.md) for paths, template composition and checks. Since v1.4.3, installation options apply personal templates automatically; chat startup does not modify personal files.
-
-Global `./local-ai --version` prints the project version and exits. It differs from `client install --version`, which selects the native client release.
-
-[中文（默认）](../commands.md)
+The default client is OpenCode 1.19.6; existing installations reuse their version. The default model remains original Flash. See [README](../../README.en.md#versions-and-defaults) for version/model selection and the [update guide](update.md) for upgrades.
 
 ## Getting started
 
@@ -84,7 +22,7 @@ Discover commands without starting a model:
 ./local-ai chat --help
 ```
 
-Syntax: ./local-ai GROUP COMMAND OPTIONS. install, prepare, export, profiles and chat have no child command. Every level supports --help. The global --debug option goes before the command group and prints a Python traceback on failure.
+Syntax: ./local-ai GROUP COMMAND OPTIONS. install, prepare, export and profiles have no child command; chat supports interactive use and the run batch subcommand. Every level supports --help. The global --debug option goes before the command group and prints a Python traceback on failure.
 
 ## All commands
 
@@ -118,8 +56,6 @@ server runs vLLM through Docker; the plan's command field shows the Docker argum
 Engine options are not passed through arbitrarily; maintain model/vLLM presets in profiles.json/profiles.py. Each started instance records spec.json, args.json, docker-command.json and launch.log for inspection.
 
 ## Bash command completion
-
-Available starting with v1.3.3.
 
 Enable in a Bash terminal on GPU001 or bcm-headnode, from /raid/local-ai:
 
@@ -159,7 +95,7 @@ complete -r local-ai ./local-ai /raid/local-ai/local-ai
 
 prepare downloads target-profile images and models on any preparation CPU architecture.
 It probes no GPU, executes no target image, installs no client and leaves installation.json
-unchanged. Available in v1.3.5. See the complete
+unchanged. See the complete
 [offline preparation route](offline.md#scenario-2-download-on-an-online-preparation-host).
 
 --profile is required and repeatable; --data-dir selects the resource directory, defaulting
@@ -198,7 +134,7 @@ On BCM, use install --role client --endpoint http://GPU001:18000/v1 instead of t
 
 For initial installation, install --endpoint writes the address to endpoint in INSTALL_ROOT/installation.json only after successful installation. Omitting --endpoint preserves an existing saved address; a fresh installation does not discover one automatically. Without a saved address, chat requires --endpoint. chat --endpoint overrides one invocation without saving it. GPU installation and BCM client settings are separate.
 
-Since v1.4.3, install --role client/both and client install apply Chinese general rules to the running user's personal AGENTS.md by default; server-only installs do not. --instructions accepts general (default), bcm (general plus BCM), or none (no creation, modification or removal). --instructions-language accepts zh (default) or en and does not select the response language. sudo configures only its actual running user; choose none on asset-only preparation hosts. Existing content is retained and changes get a mode-0600 backup; reinstallation updates the local-ai managed block; v2.0.1 also migrates exact template copies, without writing unchanged content. Keep customizations outside that block; original v2.0.0 retains hand-copied templates; v2.0.1 migrates exact selected-template copies and preserves customizations. Symlinks, other-user files, damaged markers and write failures cause an error. JSON client.instructions (instructions on the lower-level command) reports path/status/template/language/backup; skipped has only status. Exit and resume OpenCode afterward. See [setup and recovery](../../templates/opencode/en/agent-instructions.md).
+install --role client/both and client install apply Chinese general rules to the running user's personal AGENTS.md by default; server-only installs do not. --instructions accepts general (default), bcm (general plus BCM), or none (no creation, modification or removal). --instructions-language accepts zh (default) or en and does not select the response language. sudo configures only its actual running user; choose none on asset-only preparation hosts. Existing content is retained and changes get a mode-0600 backup; reinstallation updates the local-ai managed block; v2.0.1 also migrates exact template copies, without writing unchanged content. Keep customizations outside that block; original v2.0.0 retains hand-copied templates; v2.0.1 migrates exact selected-template copies and preserves customizations. Symlinks, other-user files, damaged markers and write failures cause an error. JSON client.instructions (instructions on the lower-level command) reports path/status/template/language/backup; skipped has only status. Exit and resume OpenCode afterward. See [setup and recovery](../../templates/opencode/en/agent-instructions.md).
 
 ## Configure saved client defaults
 
@@ -538,7 +474,7 @@ document doctor additionally reports web_ready, video_sidecar_ready, video_info_
 video_frames_ready and video_tool_errors, running FFmpeg/ffprobe version checks.
 No new base dependencies; optional FFmpeg is not installed automatically. Startup and local
 documents do not request the internet. A failed explicit URL request returns a tool error
-without blocking subsequent local calls. See [web/video](documents.md#web-pages-and-local-video-v137).
+without blocking subsequent local calls. See [web/video](documents.md#web-pages-and-local-video).
 
 web_ready indicates stdlib reader availability, not network reachability; diagnostics do not request the internet.
 
@@ -547,6 +483,64 @@ web_ready indicates stdlib reader availability, not network reachability; diagno
 The v2.0.0 updater adds --check (read-only activity scan; exit 3 when not ready) and --allow-active-clients (explicit program-only continuation without signals). Backups include a recovery script, not history. Obtain the new updater first; older helpers may lack these flags. See [activity checks](update.md#check-active-clients-before-updating).
 
 The standalone Python helper scripts/update.py is independent of ./local-ai subcommands. For --root, --version, --archive, --sha256 and --rollback, complete examples, backups and exit codes, use the [update guide](update.md). It never installs images/models/clients or restarts inference. Model/image changes and native OpenCode upgrades remain separate operations.
+
+## Task diagnostics and workflow acceptance
+
+Run on BCM from /raid/local-ai.
+Ordinary chat records private run.json, events.jsonl and requests.jsonl under the printed launch directory.
+Old launches are not backfilled.
+
+```bash
+./local-ai client tasks --limit 20
+./local-ai client report --run-dir /home/alice/.local/state/local-ai/services/SERVICE/logs/RUN
+./local-ai chat --project /home/alice/project --run-timeout 300 --heartbeat 15 --run 'Run project tests and report results'
+```
+
+client tasks: --state-dir defaults to private client state; --limit defaults to 20 (1–1000).
+client report: --run-dir is required and contains run.json. Both are read-only and invoke no model.
+Reports include original endpoint/model, status, resume argv, tools and unresolved calls.
+Verify files, jobs and external effects before resuming; calls are never automatically replayed.
+Process exit does not establish completion of external jobs.
+
+chat --run-timeout defaults to 0 (unlimited), applies to all batch entry points, in seconds.
+Timeout cleans the local client process group and exits 124; Ctrl+C exits 130 and SIGTERM exits 143 after cleanup.
+Neither undoes files or remote actions. --heartbeat defaults to 15 seconds; 0 disables batch stderr progress.
+--direct-api bypasses the temporary API observer while retaining native event/task records.
+Observation defaults on, binds only a random 127.0.0.1 port and closes at exit.
+The observer address does not change connection or history identity; default and ad-hoc history rules are described below.
+Native SDK dependencies and locks are reused by client identity into isolated config directories. Cold starts may initialize dependencies; later launches reuse existing materials without copying old connection configs or personal rules.
+
+Request usage is taken from the API; absent cached_tokens is null, never inferred from global cache hits.
+first_content_seconds measures the first nonempty text, reasoning or tool-call chunk, not an exact token timestamp.
+API/tool times are separate sums and may overlap; adding them does not yield task wall time.
+Network, queue and prefill cannot be separated here. latest_input_tokens/context_fraction require known API usage and model limits.
+Native automatic compaction/pruning remains enabled. The plugin adds objective, constraints, evidence,
+decisions and pending operations to summary requirements. Interactive /handoff requests a summary in native history,
+without new execution. Model summaries still need verification; no unlimited-context guarantee is made.
+observer_ready=false, malformed_records or incomplete streams indicate observation gaps, not zero work.
+New metadata excludes prompts, answers, tool arguments and results; existing terminal.log/native history may contain task content.
+Private records are not uploaded, exported or committed.
+
+client workflow explicitly invokes the real model/tools in a new isolated --output directory:
+
+```bash
+./local-ai client workflow --endpoint http://GPU001:18000/v1 --client-dir /raid/local-ai/clients/amd64 --case edit-test --output /home/alice/workflow-edit
+./local-ai client workflow --endpoint http://GPU001:18000/v1 --case diagnose --output /home/alice/workflow-diagnose
+./local-ai client workflow --endpoint http://GPU001:18000/v1 --case resume --output /home/alice/workflow-resume
+```
+
+--endpoint uses saved settings if omitted; --model uses the configured/catalog default.
+--client-dir defaults to this host's native assets. Required --case is edit-test, diagnose or resume.
+Required --output must not exist. --timeout defaults to 90 seconds per turn, greater than zero and at most 3600;
+API readiness checks are separate. Checks cover passing unchanged tests, correct diagnosis JSON,
+same-session resumption with exactly one append, and observed tools.
+result.json records correctness and per-turn wall time; full JSON events and stderr remain in that private output.
+Exit codes: success 0, failure 1, interrupt 130. This small suite is not a complex-task quality rating or SLA.
+Fix model/recipe/load and repeat in separate output directories when comparing client versions.
+
+Client installation applies personal instructions by default; see [persistent instruction setup](../../templates/opencode/en/agent-instructions.md) for paths, template composition and checks. Chat startup does not modify personal files.
+
+Global `./local-ai --version` prints the project version and exits. It differs from `client install --version`, which selects the native client release.
 
 ## Operations and troubleshooting
 
@@ -598,7 +592,6 @@ v2.0.0 includes client job; see [short examples and limits](execution.md). Run o
 
 Chat tool local_ai_task exposes start/list/status/output/pause/resume/stop/remove/pause_session/resume_session/stop_session. start requires argv (argument array, no implicit shell) and request_id; cwd defaults to project, timeout as above. job_id identifies task actions; offset/limit match CLI. Client-supplied identity rejects cross-session/project access. Starts still request native Bash permission and external-directory access where needed. Restoring state never automatically replays commands.
 
-
 ## Batch, history portability and doctor (v2.0.0)
 
 [Minimal examples and migration steps](automation.md).
@@ -618,7 +611,6 @@ Chat tool local_ai_task exposes start/list/status/output/pause/resume/stop/remov
 | client doctor | --state-dir private user root, --client-dir installed assets, --endpoint/--model saved defaults; --check-endpoint opt-in; --limit 20 (1..1000) |
 
 Management output is JSON: exit 0 means processed (inspect issues/state), 1 validation/launch error, 2 argument error. Task failure does not change management exit 0. local_ai_task additionally accepts input/data, interactive, adapter/host/remote_project/image/submit_args; start request_id and input request_id are stable keys. Adoption is explicit CLI only. SSH/Slurm/container controls confirm actual backend state; see [limits](execution.md).
-
 
 ## Check inference load from the client
 
@@ -653,4 +645,8 @@ recover is also available through local_ai_task with native control permission. 
 
 chat run accepts options before/after the prompt, including chat run --format json "Task"; unknown options and multiple positional prompts still fail. -- separates a prompt beginning with a dash. Personal-rule installation reports legacy_copies_removed when changing a file; only exact selected-template copies outside managed blocks/fenced examples are migrated, with a private full backup.
 
-v2.1.3 adds `document setup-pdf`: reuse an available optional pypdf backend or install into a private user venv using pip online. `--wheel-dir DIR` uses local wheels with package-index access disabled. Result JSON uses stdout, progress stderr and full logs use document-tools/install.log under the user state root; failures exit 1. document doctor adds pdf_text_ready/pdf_render_ready/pdf_text_backend; reading never installs. See [PDF fallback](documents.md#v213-optional-pdf-text-backend) for usage and scan limitations.
+v2.1.3 adds `document setup-pdf`: reuse an available optional pypdf backend or install into a private user venv using pip online. `--wheel-dir DIR` uses local wheels with package-index access disabled. Result JSON uses stdout, progress stderr and full logs use document-tools/install.log under the user state root; failures exit 1. document doctor adds pdf_text_ready/pdf_render_ready/pdf_text_backend; reading never installs. See [PDF fallback](documents.md#optional-pdf-text-backend) for usage and scan limitations.
+
+---
+
+[中文（默认）](../commands.md)

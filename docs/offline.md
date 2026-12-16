@@ -1,12 +1,12 @@
 # 导出、转移与离线安装
 
-只更换 GPU 服务节点、保留原 BCM 时，无须复制会话数据库。v1.4.2 起默认和临时 endpoint 共用本地历史；旧版记录按[恢复步骤](commands.md#更换服务器并保留会话)兼容一次。换 BCM 的私人历史迁移不属于公共离线导出。
+只更换 GPU 服务节点、保留原 BCM 时，无须复制会话数据库。默认和临时 endpoint 共用本地历史；旧版记录按[恢复步骤](commands.md#更换服务器并保留会话)兼容一次。换 BCM 的私人历史迁移不属于公共离线导出。
 
 在 airgap 环境中，启动聊天时使用 `npm_config_offline=true ./local-ai chat`；尚未保存默认地址时加 `--endpoint http://GPU001:18000/v1`。`install --offline` 只控制安装阶段，不会为后续 OpenCode 启动持久设置 npm 离线模式。该环境变量避免原生依赖初始化等待外部 npm registry；模型 API 仍通过内网访问。不想每次输入前缀时，按下方[持久设置 npm 离线模式](#持久设置-npm-离线模式)配置一次。本地 observer 仅使用原生运行时内置模块；离线标志下的工具、恢复与压缩验收已通过。
 
 客户端导出包含与 OpenCode 二进制版本匹配的 `@opencode-ai/plugin` 和锁定的传递依赖。首次导出缺少这些依赖时，准备机需要可联网的 npm。已备齐的依赖可离线重新导出。完整归档会校验依赖文件，目标机首次启动聊天时使用随包携带的依赖，无需安装 npm。用户运行缓存、诊断和工作流结果仍保存在本机。
 
-v2.0.0 的完整导出包含 templates/，不携带个人 AGENTS.md。目标机客户端安装默认离线应用通用模板，可选 --instructions bcm、--instructions-language en；准备机只打包公共客户端时加 --instructions none。用户私有规则仍需另行安全迁移，模板管理区块外的内容保留；详见[持久工作指令配置](../templates/opencode/agent-instructions.md)。
+完整导出包含 templates/，不携带个人 AGENTS.md。目标机客户端安装默认离线应用通用模板，可选 --instructions bcm、--instructions-language en；准备机只打包公共客户端时加 --instructions none。用户私有规则仍需另行安全迁移，模板管理区块外的内容保留；详见[持久工作指令配置](../templates/opencode/agent-instructions.md)。
 
 本页统一维护完整迁移流程，与常规在线部署分开。场景一在旧 GPU 节点导出镜像和模型、在旧 BCM 导出客户端，再分别到目标端导入；场景二由联网准备机备齐两端材料。离线导入指校验、解压后执行 install --offline，没有另一个顶层 import 命令。
 
@@ -148,7 +148,7 @@ gb300-tp4，要求同一 OS 可见四张 GB300/B300，每卡至少 250000 MiB �
 准备机需 Python 3.10+、tar、sha256sum、Docker API 1.49+，可访问 GitHub、镜像仓库和公开的
 Hugging Face 模型；准备阶段无需 GPU、驱动、CDI、ARM 仿真或 QEMU。
 
-v2.0.0 已包含 prepare。下载固定标签的完整源码；解压目录仍是安装根：
+下载固定标签的完整源码；解压目录仍是安装根：
 
 ```bash
 local_ai_source=/tmp/local-ai-v3.0.0-source.tar.gz
@@ -285,7 +285,7 @@ GPU 启动前若缺少 UUID 别名，先完成[CDI 配置](deployment.zh-CN.md#c
 编译缓存和预热记录随实例状态一并排除。目标机安装、API 启动后按需执行[显式预热](deployment.zh-CN.md#单用户-dspark-与显式预热)；联网准备阶段不运行推理。
 
 包含 benchmark 功能的源码可在离线目标 GPU 上按[本机性能测试](commands.md#本机性能测试)测量已启动实例，
-无需联网或额外依赖。benchmark JSON 与其他实例状态一样不随导出迁移，目标机需重新测量。v2.0.0 已包含此命令。
+无需联网或额外依赖。benchmark JSON 与其他实例状态一样不随导出迁移，目标机需重新测量。
 
 ## 可选文档转换依赖
 
@@ -305,20 +305,14 @@ npm_config_offline=true ./local-ai chat --run 'Reply with exactly LOCAL_AI_OK. D
 
 详见[部署指南](deployment.zh-CN.md)、[命令手册](commands.md)和[验证记录](validation.md)。
 
----
-
-[English version](en/offline.md)
-
-## v2.0.0 托管执行文件
+## 托管执行与私有状态
 
 execution.py 和 execution.mjs 随源码、wheel 与程序更新交付。离线目标机从归档加载 SDK。遇到早期离线包缺少 SDK 的安装，可在联网准备机用新版程序重新导出客户端包。验收时用空用户缓存和 `npm_config_offline=true` 启动交互会话，确认长 Bash 命令返回托管任务 ID，结束时只弹提示，再显式请求一次完成汇报验证对话跟进。用户私有 state/execution 下的命令、输出、任务与暂停门不进入公共离线包。详见[托管任务用法](execution.md)。
 
+result.log、恢复/控制器元数据属于私有执行状态，不进入公共导出或历史 ZIP。终态缓存读取不需联网，但不能据此宣称严格离线安装或所有后端已验收；源码同时携带 scripts/check-recovery.py，供显式授权的实际 SSH 验收。
 
-## v2.0.0 客户端状态与交付
+PDF 文字备用后端可通过 `document setup-pdf --wheel-dir /home/alice/pdf-wheels` 从匹配目标 Python 的 pypdf 及依赖 wheel 准备，无需系统 pip 或 sudo。私有 document-tools 环境不进入公共导出/历史迁移，需在目标用户下准备；页面渲染仍需目标机 Poppler。详见[文档读取](documents.md#pdf-文字备用后端)。
 
-源码包携带 batch.py、portability.py、diagnostics.py、adapters.py 和 execution.mjs；基础 Python 不增加第三方依赖，不需独立 Node。仅选用对应后端时需要 SSH/Slurm/Docker 工具。公共离线包排除私有历史、执行状态和凭据；[私有历史迁移](automation.md)另行显式生成，含未脱敏对话。各主机分别更新程序，保持推理运行，重新进入聊天加载插件。批处理默认文本，旧事件消费者加 --format json。
+---
 
-
-v2.0.1 的 result.log、恢复/控制器元数据属于私有执行状态，不进入公共导出或历史 ZIP。终态缓存读取不需联网，但不能据此宣称严格离线安装或所有后端已验收；源码同时携带 scripts/check-recovery.py，供显式授权的实际 SSH 验收。
-
-v2.1.3 的 PDF 文字备用后端可通过 `document setup-pdf --wheel-dir /home/alice/pdf-wheels` 从匹配目标 Python 的 pypdf 及依赖 wheel 准备，无需系统 pip 或 sudo。私有 document-tools 环境不进入公共导出/历史迁移，需在目标用户下准备；页面渲染仍需目标机 Poppler。详见[文档读取](documents.md#v213pdf-文字备用后端)。
+[English version](en/offline.md)

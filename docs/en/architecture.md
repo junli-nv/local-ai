@@ -1,19 +1,5 @@
 # Architecture and design decisions
 
-## v1.4.0 client task path
-
-client.py retains history keys and recovery context for the actual endpoint. telemetry.py owns a temporary loopback
-observer forwarding to one fixed API, without SSH tunnels. observer.mjs uses native tool events and compaction hooks,
-persisting status/timing metadata only. tasks.py atomically records launches and supervises local process groups;
-it does not control submitted remote jobs. native_cache.py copies matching SDK dependencies/locks, not old connection
-configuration; per-launch configs remain isolated. workflows.py invokes models/tools only for explicit client workflow,
-in a separate directory. Read-only inspection generates no acceptance load.
-See [metric semantics](commands.md#task-diagnostics-and-workflow-acceptance-v140).
-
-Client preparation resolves personal AGENTS.md before isolating XDG_CONFIG_HOME, then explicitly references it after operations.md. Since v1.4.3, client installation applies general rules to that same user path by default, with BCM/English/skip options. instructions.py serializes installs with a private lock, backs up changes and atomically replaces only the managed block while retaining other content. Server-only installs, the standalone updater and exports do not apply personal rules. See [persistent instruction setup](../../templates/opencode/en/agent-instructions.md).
-
-[中文（默认）](../architecture.md)
-
 ## Roles are independent
 
 The GPU host owns Docker, CUDA, weights, image provenance, GPU allocation and
@@ -22,9 +8,22 @@ history and transcripts. Tool calls returned by the model are executed on BCM
 with the current user's permissions.
 
 These identities are independent:
+
 1. GPU/model policy: B300 TP4, B200 TP4 (CPU/GPU Engram), RTX 6000D TP8 or GB300 TP4/TP2, each with independent validation scope.
 2. Server CPU/image platform: AMD64 or ARM64.
 3. Client binary: selected from the BCM host CPU, never from the GPU profile.
+
+## Client task path
+
+client.py retains history keys and recovery context for the actual endpoint. telemetry.py owns a temporary loopback
+observer forwarding to one fixed API, without SSH tunnels. observer.mjs uses native tool events and compaction hooks,
+persisting status/timing metadata only. tasks.py atomically records launches and supervises local process groups;
+it does not control submitted remote jobs. native_cache.py copies matching SDK dependencies/locks, not old connection
+configuration; per-launch configs remain isolated. workflows.py invokes models/tools only for explicit client workflow,
+in a separate directory. Read-only inspection generates no acceptance load.
+See [metric semantics](commands.md#task-diagnostics-and-workflow-acceptance).
+
+Client preparation resolves personal AGENTS.md before isolating XDG_CONFIG_HOME, then explicitly references it after operations.md. Client installation applies general rules to that same user path by default, with BCM/English/skip options. instructions.py serializes installs with a private lock, backs up changes and atomically replaces only the managed block while retaining other content. Server-only installs, the standalone updater and exports do not apply personal rules. See [persistent instruction setup](../../templates/opencode/en/agent-instructions.md).
 
 ## Module boundaries
 
@@ -146,17 +145,20 @@ preparation.py coordinates target images, models and archives. hub.py uses stand
 
 The unpacked root retains complete program, models, image archives and public clients. Defaults follow its location. install prepares assets; server start creates host-local instances. export writes dist/ with relative checksums; install --offline verifies/imports after extraction elsewhere. Exclude dist/ itself, old instances, histories and credentials. Public clients contain only binaries/public cache; personal state stays isolated.
 
-## Execution and portability (v2.0.0)
+## Execution and portability
 
 client.prepare loads observer.mjs and a per-launch execution.mjs using the native SDK, without standalone Node. The plugin binds actual project/session identity, requests native permissions, gates new tools while paused, and supplies the current directory when resuming a relocated project. Ordinary interactive Bash backgrounds longer commands unless command-scoped rules require the native parser or --sync-bash is selected. Batch always keeps native Bash.
 
 execution.py owns private records, locks, stable operation/input keys, PTY and verified Linux process groups. Explicit adoption only accepts owned group leaders. adapters.py adds independent copied controllers for SSH, Slurm and labelled containers. Unknown submissions are reconciled by identity rather than resubmitted; confirmed backend state is required for cancellation.
 
-The plugin leases completion notices, uses a deterministic native message ID, verifies persistence and acknowledges delivery. Busy/paused/held sessions defer notices; chat exit does not cancel tasks. Reboot does not replay tasks. Controls are not an OS sandbox and do not cover deliberately detached descendants. v2.1.3 persists contiguous output cursors and a terminal signature in notification.read. Already-read results only produce a toast and acknowledgement, without a session message or model call. Older records are checked against the latest 100 native tool messages.
+The plugin leases completion notices, uses a deterministic native message ID, verifies persistence and acknowledges delivery. Busy/paused/held sessions defer notices; chat exit does not cancel tasks. Reboot does not replay tasks. Controls are not an OS sandbox and do not cover deliberately detached descendants. It persists contiguous output cursors and a terminal signature in notification.read. Already-read results only produce a toast and acknowledgement, without a session message or model call. Older records are checked against the latest 100 native tool messages.
 
 batch.py reads one UTF-8 prompt and converts native events to text; tasks.py retains raw private events and exit semantics. workflows.py explicitly selects JSON. portability.py uses SQLite snapshots, hashed private ZIPs and independent imports with path mappings, without native schema rewrites or task migration. diagnostics.py combines metadata/request observations without transcript bodies. Default history/execution state is per user and independent of endpoint; project paths scope work.
 
 Detailed limits and examples: [execution](execution.md), [automation and migration](automation.md).
 
+Per-task recovery/monitor locks support recovery and identity-based reattachment without resubmission. Confirmed terminal facts are retained; bounded contiguous result.log caches expose complete/partial coverage. The copied controller performs best-effort collection, and doctor reports missing controllers. Chat-only intermix parsing uses the standard argparse leaf parser. Rule migration removes only exact selected-template copies, with backups and fenced/custom text preservation.
 
-v2.0.1 adds per-task recovery/monitor locks and identity-based reattachment without resubmission. Confirmed terminal facts are retained; bounded contiguous result.log caches expose complete/partial coverage. The copied controller performs best-effort collection, and doctor reports missing controllers. Chat-only intermix parsing uses the standard argparse leaf parser. Rule migration removes only exact selected-template copies, with backups and fenced/custom text preservation.
+---
+
+[中文（默认）](../architecture.md)

@@ -29,6 +29,8 @@ class UpdateTests(unittest.TestCase):
         (self.root / "local-ai").write_text("old launcher")
         (self.root / "src/local_ai/__init__.py").write_text('__version__ = "1.1.0"\n')
         (self.root / "src/local_ai/removed.py").write_text("old module")
+        for name in ("AUTHORS.md", "LICENSES.md"):
+            (self.root / name).write_text("old " + name)
         self.settings = {
             "version": "1.1.0",
             "role": "client",
@@ -56,6 +58,8 @@ class UpdateTests(unittest.TestCase):
             "package/src/local_ai/cli.py": b"new cli",
             "package/src/local_ai/profiles.json": b"{}",
             "package/docs/update.md": b"new documentation",
+            "package/AUTHORS.md": b"new authors",
+            "package/LICENSES.md": b"new licensing information",
             "package/templates/opencode/AGENTS.general.md": b"new rules template",
         }
         with tarfile.open(self.archive, "w:gz") as archive:
@@ -96,6 +100,8 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual((self.root / "installation.json").stat().st_mode & 0o777, 0o644)
         self.assertFalse((self.root / "bundle.json").exists())
         self.assertFalse((self.root / "src/local_ai/removed.py").exists())
+        self.assertEqual((self.root / "AUTHORS.md").read_text(), "new authors")
+        self.assertEqual((self.root / "LICENSES.md").read_text(), "new licensing information")
         self.assertTrue((self.root / "scripts/update.py").is_file())
         self.assertEqual(
             (self.root / "templates/opencode/AGENTS.general.md").read_bytes(), b"new rules template"
@@ -118,6 +124,8 @@ class UpdateTests(unittest.TestCase):
         self.assertFalse((self.root / "docs").exists())
         self.assertFalse((self.root / "templates").exists())
         self.assertTrue((self.root / "src/local_ai/removed.py").exists())
+        for name in ("AUTHORS.md", "LICENSES.md"):
+            self.assertEqual((self.root / name).read_text(), "old " + name)
         self.assert_assets_untouched()
 
     def test_mid_update_failure_restores_previous_program(self):
